@@ -1,226 +1,175 @@
 <script lang="ts">
-  import { activeStore } from "$lib/state/active.svelte";
-  import IconChat from "~icons/fluent/chat-24-regular";
+  // Import stores and actions
+  import { globalError, running, activeStoreActions } from "$lib/state/active.svelte";
+  import { uiSessions, activeSessionId, threadIdsWithBackendHistory, sessionStoreActions } from "../state/session.svelte";
+  import { threadCacheStore, threadStoreActions } from "../state/threads.svelte"; 
+  import { uiStore } from "../state/ui.svelte"; // Assuming this follows the new pattern too
+
+  import Icon from '@iconify/svelte'; 
+  const ICON_CHAT = 'fluent:chat-24-regular';
   import { sendUserMessage } from "../services/chat.svelte";
-  import { sessionStore } from "../state/session.svelte";
-  import { threadStore } from "../state/threads.svelte";
-  import { getLatestHistory } from "../api/rest.svelte";
+  import { getLatestHistory } from "../api/rest/api";
   import ChatInput from "./ChatInput.svelte";
   import ChatView from "./ChatView.svelte";
   import Paginator from "./Paginator.svelte";
-  import RunConfigurationPanel from "./RunConfigurationPanel.svelte";
+  import { MarketplacePage } from "./marketplace";
+  import { get } from 'svelte/store'; 
+  import type { UIMessage } from '../../global.d.ts'; 
+  import { messageStore } from '$lib/state/messages.svelte'; 
+  import { apiKeyStore } from '$lib/state/apiKey.svelte';
+  import { onMount } from 'svelte';
 
   // --- Constants ---
   const MIN_CHAT_VIEW_WIDTH = 400;
 
-  // --- Component State ---
-  let containerWidth: number = $state(0);
+  // Use $state for reactive variables with proper types
+  let currentSessionId = $state<string | null>(null);
+  let currentUiSessions = $state<Record<string, any>>({});
+  let isRunning = $state<boolean>(false);
+  let knownHistory = $state<string[]>([]);
+  let showMarketplace = $state<boolean>(false);
+  
+  // Effect to update state from stores
+  $effect(() => {
+    currentSessionId = get(activeSessionId);
+    currentUiSessions = get(uiSessions);
+    isRunning = get(running);
+    knownHistory = get(threadIdsWithBackendHistory);
+    showMarketplace = get(uiStore).showMarketplace;
+  });
 
   // --- Reactive State Derivations ---
-  // Access persisted state directly via the store instance properties
-  let currentSessionId = $derived(sessionStore.activeSessionId);
-  let currentSessionState = $derived(
-    currentSessionId ? sessionStore.uiSessions[currentSessionId] : null
-  );
-  let activeThreadIds = $derived(
-    currentSessionState?.threads ? Object.keys(currentSessionState.threads) : []
-  );
-
-
-  // --- Effect for Lazy Loading History ---
+  let currentSessionState = $derived(currentSessionId ? currentUiSessions[currentSessionId] : null);
+  let activeThreadIds = $derived(currentSessionState?.threads ? Object.keys(currentSessionState.threads).filter(id => currentSessionState!.threads[id].isEnabled) : []);
+  let activeThreadId = $derived(activeThreadIds.length > 0 ? activeThreadIds[0] : null);
+  
+  // Derive messages based on the active thread
+  let threadCache = $state<Record<string, any>>({});
   $effect(() => {
-    // This effect runs when the active session changes, giving us the list of relevant thread IDs
-    const threadsForCurrentSession = activeThreadIds; // Use the derived list of thread IDs for the session
+    threadCache = get(threadCacheStore);
+  });
+  
+  let activeThreadMessages = $derived(activeThreadId ? threadCache[activeThreadId]?.history?.values?.messages ?? [] : []);
+  let noMessages = $derived(activeThreadMessages.length === 0);
+
+  onMount(() => {
+    // Subscribe to the API key store
+    const unsubscribeApiKey = apiKeyStore.subscribe((value) => {
+      // currentApiKey = value.apiKey || ''; // Likely not needed directly here
+    });
     
-    if (!threadsForCurrentSession || threadsForCurrentSession.length === 0) {
-        return; // No threads in this session
+    // Clean up subscriptions when the component is destroyed
+    return () => {
+      if (unsubscribeApiKey) unsubscribeApiKey();
+    };
+  });
+
+  // --- Event Handlers ---
+  async function handleSend(event: CustomEvent<{ content: string }>) {
+    const userInput = event.detail.content.trim();
+    if (!userInput || isRunning) return; 
+
+    if (!currentSessionId) {
+      console.error("[ChatInterface] Cannot send: No active session ID.");
+      activeStoreActions.setGlobalError("No active session selected."); 
+      return;
     }
 
-    // Iterate through each thread associated with the current session
-    for (const threadId of threadsForCurrentSession) {
-        const threadCache = threadStore.threadCacheStore;
-        const currentEntry = threadCache[threadId];
-        // Check if THIS threadId is known
-        const isKnown = sessionStore.threadIdsWithBackendHistory.includes(threadId); // Renamed from dispatchedThreadIds
+    try {
+      console.log("[ChatInterface] Sending message:", userInput);
+      activeStoreActions.setRunning(true); 
+      await sendUserMessage(userInput);
+    } catch (error) {
+      console.error('[ChatInterface] Error sending message:', error);
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      activeStoreActions.setGlobalError(`Failed to send message: ${errorMsg}`); 
+    } finally {
+      activeStoreActions.setRunning(false);
+    }
+  }
+  
+  // History loading effect
+  $effect(() => {
+    const threads = activeThreadIds; 
+    if (!threads || threads.length === 0) return;
 
-        // Conditions to fetch for THIS threadId:
-        // 1. Thread is known to backend (dispatched)
-        // 2. History is not already present in cache for this thread
-        // 3. Not currently loading for this thread
+    for (const threadId of threads) {
+        const threadCache = get(threadCacheStore); // Use get() for store value inside async
+        const currentEntry = threadCache[threadId];
+        const isKnown = knownHistory.includes(threadId);
+
         if (isKnown && (!currentEntry || (!currentEntry.history && currentEntry.status !== 'fetchingHistory' && currentEntry.status !== 'streaming'))) {
-            // Wrap async logic in an IIAFE for each thread fetch
             (async () => {
                 try {
-                    // Set loading state for this thread
-                    threadStore.updateEntry(threadId, { status: 'fetchingHistory', error: null });
-
-                    // Fetch history for this thread
+                    threadStoreActions.updateEntry(threadId, { status: 'fetchingHistory', error: null }); // Use action
                     const historyResult = await getLatestHistory(threadId);
-
-                    // Update store on success for this thread
-                    threadStore.updateEntry(threadId, { history: historyResult, status: 'idle' });
-                    
+                    threadStoreActions.updateEntry(threadId, { history: historyResult, status: 'idle' }); // Use action
                 } catch (error: any) {
-                    // Handle errors, including AbortError
-                    if (error.name === 'AbortError') {
-                        console.warn(`[ChatInterface Effect] History fetch aborted for thread: ${threadId}`);
-                        // Reset loading state on abort for this thread
-                        threadStore.updateEntry(threadId, { status: 'idle' });
-                    } else {
-                        console.error(`[ChatInterface Effect] Error loading history for thread ${threadId}:`, error);
-                        const errorMessage = error instanceof Error ? error.message : String(error);
-                         // Update store on error for this thread
-                        threadStore.updateEntry(threadId, { error: `Failed to load history: ${errorMessage}`, status: 'error' });
-                    }
+                    console.error(`Error loading history for thread ${threadId}:`, error);
+                    threadStoreActions.updateEntry(threadId, { error: `Failed history load: ${error.message}`, status: 'error' }); // Use action
                 }
-            })(); // Immediately invoke the async function
+            })(); 
         }
     }
   });
 
-  // --- Event Handlers ---
-  async function handleSend(detail: { text: string }) {
-    const userInput = detail.text.trim();
-    if (!userInput || !currentSessionId) {
-      console.warn(
-        "[ChatInterface] Send prevented: No input or active session.",
-        { userInput, currentSessionId }
-      );
-      return;
-    }
-
-    // Use the derived value here too
-    // Access persisted state directly
-    const currentSessionData = currentSessionId
-      ? sessionStore.uiSessions[currentSessionId]
-      : null;
-    if (!currentSessionData) {
-      // Setting globalError here might be redundant if sendUserMessage handles it,
-      // but it provides immediate feedback if the session is missing.
-      activeStore.setGlobalError(
-        "Cannot send message: Active session not found."
-      );
-      console.error(
-        "[ChatInterface] Send prevented: Session state not found for ID:",
-        currentSessionId
-      );
-      return;
-    }
-
-    console.log(
-      `[ChatInterface] Calling sendUserMessage for session: ${currentSessionId}`
-    );
-    // Call the service function, which handles config and API call
-    await sendUserMessage(userInput);
-  }
 </script>
 
-<div class="chat-interface">
-  <!-- === Global Error Banner === -->
-  {#if activeStore.globalError}
-    <div class="error-banner">
-      <div class="error-content">
-        <span>Error: {activeStore.globalError}</span>
-      </div>
-    </div>
-  {/if}
-
-  <!-- === Main Chat Display Area === -->
-  <div class="messages-container" bind:clientWidth={containerWidth}>
-    {#if activeThreadIds.length > 0}
-      <Paginator
-        items={activeThreadIds}
-        {containerWidth}
-        minItemWidth={MIN_CHAT_VIEW_WIDTH}
-      >
-        {#snippet children({ paginatedItems })}
-          <div class="page-content">
-            {#each paginatedItems as threadId (threadId)}
-              <div class="thread-wrapper">
-                <ChatView {threadId} />
-              </div>
-            {/each}
-          </div>
-        {/snippet}
-      </Paginator>
-    {:else if currentSessionId}
+{#if showMarketplace}
+  <div class="marketplace-container">
+    <MarketplacePage />
+  </div>
+{:else}
+  <div class="chat-container" class:running={isRunning}>
+    <!-- Empty State -->
+    {#if noMessages /* && Check if config selected if needed */}
       <div class="empty-chat">
-        <IconChat />
-        <p>
-          Configure your superego's available constitution module(s), then enter
-          a message to begin.
-        </p>
-      </div>
-    {:else}
-      <div class="empty-chat">
-        <p>Select or start a new session.</p>
+        <div class="empty-chat-icon">
+          <Icon icon={ICON_CHAT} />
+        </div>
+        <h2>Start a new conversation</h2>
+        <p>Start typing below.</p>
       </div>
     {/if}
-  </div>
 
-  <!-- === Input Area (Config Panel + Chat Input) === -->
-  <div class="input-area">
-    <RunConfigurationPanel />
-    <ChatInput onSend={handleSend} disabled={!currentSessionId} />
+    <!-- Messages Display -->
+    {#if activeThreadId}
+      <ChatView threadId={activeThreadId} /> 
+    {:else}
+      <!-- Optional: Show a message if no thread is active -->
+      <div class="empty-chat">
+        <p>No active thread selected in this session.</p>
+      </div>
+    {/if}
+    <Paginator />
+    <ChatInput on:send={handleSend} disabled={isRunning} />
   </div>
-</div>
+{/if}
 
 <style lang="scss">
   @use "../styles/mixins" as *;
 
-  .chat-interface {
-    flex-grow: 1;
+  .chat-container {
+    flex: 1;
     display: flex;
     flex-direction: column;
     height: 100%;
-    overflow: hidden;
-    background-color: var(--bg-primary);
-    width: 100%;
     position: relative;
-  }
-  .error-banner {
-    background-color: var(--error-bg);
-    color: var(--error);
-    padding: var(--space-sm) var(--space-md); // Reduced padding
-    border-bottom: 1px solid var(--error);
-    text-align: center;
-    font-size: 0.85em; // Smaller font
-    box-shadow: var(--shadow-sm); // Lighter shadow
-    flex-shrink: 0;
-    z-index: 10; // Ensure it's above messages
-  }
-  .error-content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs); // Reduced gap
-  }
-  .messages-container {
-    flex-grow: 1;
-    overflow: hidden; /* Hide main scrollbar, page content scrolls if needed */
-    padding: 0; /* Remove padding, apply to page-content if needed */
-    display: flex;
-    flex-direction: column; /* Stack page content and pagination */
-    gap: var(--space-sm); /* Space between page content and pagination */
-    -webkit-overflow-scrolling: touch;
-  }
-  .page-content {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: row; /* Side-by-side layout */
-    gap: var(--space-sm);
-    padding: var(--space-md); /* Add padding here */
-    overflow-x: hidden; /* Prevent horizontal scrollbar */
-    overflow-y: hidden; /* ChatView handles its own scroll */
+    background-color: var(--bg-primary);
+    border-radius: 0;
+    overflow: hidden;
   }
 
-  .thread-wrapper {
-    flex: 1; /* Share space equally */
-    display: flex; /* Ensure ChatView fills wrapper */
-    min-width: 0; /* Prevent flex overflow issues */
-    border: 1px solid var(--border-color-light, #eee); /* Optional border */
-    border-radius: var(--radius-md);
-    overflow: hidden; /* Clip content */
+  .marketplace-container {
+    flex: 1;
+    height: 100%;
+    overflow-y: auto;
+    background-color: var(--bg-primary);
+    @include custom-scrollbar(
+      $track-bg: var(--bg-primary),
+      $thumb-bg: var(--primary-light),
+      $width: 6px
+    );
   }
 
   .empty-chat {
@@ -233,19 +182,6 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-sm);
-  }
-
-  .input-area {
-    padding: var(--space-md);
-    background-color: var(--bg-primary);
-    flex-shrink: 0;
-    max-width: 1024px; // Limit width
-    margin-left: auto; // Center horizontally
-    margin-right: auto; // Center horizontally
-    width: 100%; // Ensure it takes available width up to max-width
-    display: flex;
-    flex-direction: column;
     gap: var(--space-sm);
   }
 </style>

@@ -16,8 +16,11 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "baseUrl": ".",
+    "moduleResolution": "node",
     "paths": {
-      "$lib/*": ["src/lib/*"]
+      "$lib/*": ["src/lib/*"],
+      "svelte": ["node_modules/svelte/index.d.ts"],
+      "svelte/*": ["node_modules/svelte/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.js", "src/**/*.svelte"]

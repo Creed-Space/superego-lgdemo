@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { apiKeyStore, setApiKey } from "../state/apiKey.svelte";
+  import { apiKeyStore, setApiKey, encryptedApiKeyStore, getEncryptedApiKey } from "../state/apiKey.svelte";
   import { sendApiKeyToBackend } from "../services/apiKey.svelte";
   import { activeStore } from "$lib/state/active.svelte";
   import IconEye from "~icons/fluent/eye-24-regular";
@@ -8,6 +8,7 @@
   import IconDelete from "~icons/fluent/delete-24-regular";
   import IconCheck from "~icons/fluent/checkmark-24-regular";
   import IconError from "~icons/fluent/error-circle-24-regular";
+  import { onMount } from "svelte";
 
   // Component state
   let apiKey = $state("");
@@ -26,6 +27,19 @@
     return unsubscribe;
   });
 
+  // Check if we have a stored encrypted key on mount
+  onMount(() => {
+    const encryptedKey = getEncryptedApiKey();
+    if (encryptedKey) {
+      // If we have an encrypted key, mark success without showing the actual key
+      sendStatus = "success";
+      statusMessage = "API key is set and securely stored";
+      
+      // Optionally show a message that the key was loaded from storage
+      console.log('[ApiKeyInput.svelte] Encrypted API key was loaded from localStorage');
+    }
+  });
+  
   // Update the store when the input changes
   function handleInputChange() {
     setApiKey(apiKey); // Use setApiKey to update both stores
@@ -48,11 +62,11 @@
     try {
       const result = await sendApiKeyToBackend();
       sendStatus = "success";
-      statusMessage = result.message || "API key sent successfully";
+      statusMessage = result.message || "API key saved successfully";
     } catch (error) {
       sendStatus = "error";
       statusMessage =
-        error instanceof Error ? error.message : "Failed to send API key";
+        error instanceof Error ? error.message : "Failed to save API key";
     } finally {
       isSending = false;
     }
@@ -96,8 +110,8 @@
       <IconInfo />
       {#if isTooltipVisible}
         <div class="tooltip">
-          This API key is stored in memory only and will be cleared when you
-          refresh or close the page.
+          Your API key is securely encrypted and stored in your browser.
+          It will persist between sessions but is only stored on your device.
         </div>
       {/if}
     </div>
@@ -118,6 +132,8 @@
       bind:value={apiKey}
       oninput={handleInputChange}
       class="api-key-input"
+      autocomplete="current-password"
+      name="api-key"
     />
 
     <button

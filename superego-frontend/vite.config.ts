@@ -5,14 +5,25 @@ import Icons from 'unplugin-icons/vite';
 // https://vite.dev/config/
 export default defineConfig({
 	plugins: [
-		svelte(),
+		svelte({
+			// Handle scss/sass properly
+			configFile: 'svelte.config.js'
+		}),
 		Icons({
 			compiler: 'svelte'
 		})
 	],
-  resolve: {
-    alias: {
-      '$lib': '/src/lib'
-    }
-  }
+	resolve: {
+		alias: {
+			'$lib': '/src/lib'
+		}
+	},
+	css: {
+		preprocessorOptions: {
+			scss: {
+				// Add any global sass variables here if needed
+				// additionalData: `@import "./src/lib/styles/_variables.scss";`
+			}
+		}
+	}
 })

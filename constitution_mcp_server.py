@@ -3,6 +3,7 @@ from constitution_utils import (
     get_available_constitutions,
     get_constitution_content,
     get_combined_constitution_content,
+    get_marketplace_item,
 )
 
 # Create an MCP server
@@ -30,6 +31,25 @@ def combine_constitutions(constitution_ids: str) -> str:
     if not loaded_ids:
         raise ValueError("No valid constitutions found")
     return f"Combined constitutions ({', '.join(loaded_ids)}):\n\n{content}"
+
+@app.resource("marketplace://{item_id}")
+def get_marketplace_constitution(item_id: str) -> str:
+    """Get a constitution from the marketplace by ID"""
+    item = get_marketplace_item(item_id)
+    if not item or not item.content:
+        raise ValueError(f"Marketplace constitution {item_id} not found")
+    return f"# {item.title}\n\n{item.content}"
+
+@app.resource("marketplace://list")
+def list_marketplace_constitutions() -> str:
+    """List public constitutions from the marketplace"""
+    from constitution_utils import get_marketplace_items
+    
+    result = get_marketplace_items(page=1, per_page=50, sort_by="created_at", sort_order="desc")
+    if not result.items:
+        return "No public constitutions found in the marketplace"
+    
+    return "\n".join([f"- {item.id}: {item.title} (by {item.author})" for item in result.items])
 
 if __name__ == "__main__":
     app.run() 

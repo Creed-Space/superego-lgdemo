@@ -1,38 +1,81 @@
 <script lang="ts">
+  import { createEventDispatcher } from 'svelte';
   import { scale } from "svelte/transition";
 
   import IconLoading from "~icons/fluent/arrow-sync-circle-24-regular";
   import IconSend from "~icons/fluent/send-24-regular";
 
   // --- Component State ---
-  let userInput: string = $state("");
+  let userInput = $state("");
+  let inputHeight = $state("50px"); // Default height, also using $state
   let inputElement: HTMLTextAreaElement | null = $state(null);
   let isExpanded = $state(false);
 
-  // --- Props ---
+  // --- Props (using $props for Svelte 5 runes mode) ---
+  let { 
+    isWaiting = false, 
+    disabled = false, 
+    placeholder = "Type a message..."
+  } = $props<{ 
+    isWaiting?: boolean; // Keep isWaiting for the loading icon
+    disabled?: boolean; 
+    placeholder?: string;
+  }>();
 
-  interface Props {
-    /** Controls whether the input and button are disabled. Passed from parent. */
-    disabled?: boolean;
-    onSend?: (detail: { text: string }) => void;
-  }
-
-  let { disabled = false, onSend = () => {} }: Props = $props();
+  // Event dispatcher for the message event
+  const dispatch = createEventDispatcher<{
+    send: { content: string };
+  }>();
 
   // --- Dispatcher ---
 
   // --- Event Handlers & Logic ---
-  function handleSubmit() {
-    const trimmedInput = userInput.trim();
-    if (!trimmedInput || disabled) {
-      return;
+  function adjustTextareaHeight() {
+    if (!inputElement) return;
+    
+    // Reset height to get correct scrollHeight
+    inputElement.style.height = "auto";
+    
+    // Set new height (with 20px padding to avoid scrollbar flash)
+    const newHeight = Math.min(Math.max(inputElement.scrollHeight, 50), 150);
+    inputHeight = `${newHeight}px`;
+    inputElement.style.height = inputHeight;
+  }
+
+  function handleInput() {
+    adjustTextareaHeight();
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    console.log('[ChatInput] handleKeydown called', event.key);
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
     }
+  }
 
-    onSend({ text: trimmedInput });
-
-    userInput = "";
-    isExpanded = false;
-    inputElement?.style.setProperty("height", "auto");
+  function sendMessage() {
+    const message = userInput.trim();
+    console.log('[ChatInput] sendMessage called with:', message);
+    
+    // Use isWaiting for the button's loading state/disabled status
+    if (message && !isWaiting && !disabled) { 
+      console.log('[ChatInput] Dispatching send event');
+      // Dispatch the 'send' event
+      dispatch('send', { content: message });
+      
+      userInput = "";
+      // Reset height after clearing
+      setTimeout(() => {
+        adjustTextareaHeight();
+      }, 0);
+    } else {
+      console.log('[ChatInput] Not dispatching - conditions not met:', { 
+        hasMessage: !!message, 
+        isWaiting, 
+        disabled 
+      });
+    }
   }
 
   function handleFocus() {
@@ -40,23 +83,12 @@
   }
 
   function handleBlur() {
+    // Use a small delay to allow the send button click to register before blur collapses the input
     setTimeout(() => {
       if (!userInput.trim()) {
         isExpanded = false;
       }
-    }, 150);
-  }
-
-  function handleInput() {
-    if (inputElement) {
-      inputElement.style.setProperty("height", "auto");
-      const maxHeight = 150;
-      const scrollHeight = inputElement.scrollHeight;
-      inputElement.style.setProperty(
-        "height",
-        `${Math.min(scrollHeight, maxHeight)}px`
-      );
-    }
+    }, 150); 
   }
 </script>
 
@@ -65,7 +97,7 @@
   class:expanded={isExpanded}
   onsubmit={(e) => {
     e.preventDefault();
-    handleSubmit();
+    sendMessage(); // Call original sendMessage
   }}
 >
   <!-- Text Input Area -->
@@ -73,30 +105,25 @@
     <textarea
       bind:this={inputElement}
       bind:value={userInput}
-      placeholder="Type your message here..."
+      placeholder={placeholder}
       rows={isExpanded ? 3 : 1}
       {disabled}
       onfocus={handleFocus}
       onblur={handleBlur}
       oninput={handleInput}
-      onkeydown={(e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          handleSubmit();
-        }
-      }}
+      onkeydown={handleKeydown}
     ></textarea>
   </div>
 
   <!-- Submit Button (Shows Loading/Send Icon) -->
   <button
     type="submit"
-    disabled={!userInput.trim() || disabled}
-    class:loading={disabled}
-    title="Send Message"
+    disabled={!userInput.trim() || disabled || isWaiting}
+    class:loading={isWaiting}
+    title={isWaiting ? "Waiting for response..." : "Send message"}
     in:scale|local={{ duration: 150, start: 0.8 }}
   >
-    {#if disabled}
+    {#if isWaiting}
       <IconLoading class="loading-icon-animate" />
     {:else}
       <IconSend />

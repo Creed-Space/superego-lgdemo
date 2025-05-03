@@ -1,3 +1,6 @@
+import { writable } from 'svelte/store';
+import type { ThreadCacheData } from '../../global.d.ts'; // Use updated path
+
 // State specifically related to managing thread data and cache
 class ThreadStateStore {
 	/**
@@ -37,5 +40,36 @@ class ThreadStateStore {
 		}
 	}
 }
+
+// --- Internal Store ---
+const _threadCacheStore = writable<Record<string, ThreadCacheData>>({});
+
+// --- Exported Store (for $ syntax) ---
+export const threadCacheStore = { subscribe: _threadCacheStore.subscribe };
+
+// --- Exported Actions ---
+export const threadStoreActions = {
+	update(updater: (currentCache: Record<string, ThreadCacheData>) => Record<string, ThreadCacheData>) {
+		_threadCacheStore.update(updater);
+	},
+
+	setEntry(threadId: string, entryData: ThreadCacheData) {
+		_threadCacheStore.update(cache => ({ ...cache, [threadId]: entryData }));
+	},
+
+	updateEntry(threadId: string, updates: Partial<ThreadCacheData>) {
+		_threadCacheStore.update(cache => {
+			const currentEntry = cache[threadId];
+			if (currentEntry) {
+				cache[threadId] = { ...currentEntry, ...updates };
+			} else {
+				console.warn(`[threadStore] Initializing non-existent thread cache entry during update: ${threadId}`);
+				// Initialize with defaults and merge updates
+				cache[threadId] = { history: null, status: 'idle', error: null, ...updates } as ThreadCacheData;
+			}
+			return cache;
+		});
+	}
+};
 
 export const threadStore = new ThreadStateStore();

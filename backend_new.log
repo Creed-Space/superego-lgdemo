@@ -1,0 +1,13 @@
+Checking for existing processes on port 8000...
+Starting backend server...
+SSL verification is disabled. This is not recommended for production.
+INFO:     Will watch for changes in these directories: ['/Users/nellwatson/Market5']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [32505] using StatReload
+Included API routers.
+Starting Uvicorn server on 127.0.0.1:8000 (Reload: enabled)
+SSL verification is disabled. This is not recommended for production.
+INFO:     Started server process [32509]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+./run_server.sh: line 29: 32505 Killed: 9               python backend_server_async.py

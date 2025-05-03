@@ -26,4 +26,5 @@ cryptography>=44.0.2
 cffi>=1.17.1
 pycparser>=2.22
 
-mcp>=1.6.0
+# Email
+sendgrid>=6.11.0

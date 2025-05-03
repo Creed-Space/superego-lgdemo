@@ -1,6 +1,40 @@
 import { logExecution } from '../utils/utils'; 
 import { activeStore } from '$lib/state/active.svelte';
 
+// Define all required interfaces locally
+interface ConstitutionHierarchy {
+	categories: string[];
+	constitutions: Record<string, any[]>;
+}
+
+interface SubmissionResponse {
+	id: string;
+	status: string;
+	message?: string;
+}
+
+// Define ConstitutionSubmission locally instead of importing it
+interface ConstitutionSubmission {
+	title: string;
+	description: string;
+	content: string;
+	tags: string[];
+	privacy: 'private' | 'public' | 'unlisted';
+	author: string;
+}
+
+// Define HistoryEntry locally instead of importing it
+interface HistoryEntry {
+	checkpoint_id: string;
+	thread_id: string;
+	values: {
+		messages: any[]; // Using any[] instead of MessageType[]
+	};
+	runConfig: {
+		configuredModules: any[]; // Simplified from original
+	};
+}
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 // --- Core API Fetch Helper ---
@@ -10,7 +44,7 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api
  * Sets global error state via appState.
  */
 async function apiFetch<T>(url: string, options: RequestInit = {}, signal?: AbortSignal): Promise<T> {
-	activeStore.clearGlobalError(); // Use method
+	activeStore.clearGlobalError(); // Updated to use activeStore
 
 	try {
 		const response = await fetch(url, {
@@ -50,7 +84,7 @@ async function apiFetch<T>(url: string, options: RequestInit = {}, signal?: Abor
 		if (!(error instanceof DOMException && error.name === 'AbortError')) {
 			console.error('API Fetch Error:', url, error);
 			const errorMsg = error instanceof Error ? error.message : String(error);
-			activeStore.setGlobalError(errorMsg || 'An unknown API error occurred.'); // Use method
+			activeStore.setGlobalError(errorMsg || 'An unknown API error occurred.'); // Updated to use activeStore
 			throw error; // Re-throw after setting global state
 		} else {
 			console.log('API Fetch aborted:', url);
@@ -77,7 +111,7 @@ export const fetchConstitutionHierarchy = (signal?: AbortSignal): Promise<Consti
  */
 export const fetchConstitutionContent = (relativePath: string, signal?: AbortSignal): Promise<string> => {
 	return logExecution(`Fetch content for constitution ${relativePath}`, async () => {
-		activeStore.clearGlobalError(); // Use method
+		activeStore.clearGlobalError(); // Updated to use activeStore
 		try {
 			const response = await fetch(`${BASE_URL}/constitutions/${encodeURIComponent(relativePath)}/content`, {
 				signal,
@@ -98,7 +132,7 @@ export const fetchConstitutionContent = (relativePath: string, signal?: AbortSig
 			if (!(error instanceof DOMException && error.name === 'AbortError')) {
 				console.error(`API Fetch Error (Text): ${BASE_URL}/constitutions/${encodeURIComponent(relativePath)}/content`, error);
 				const errorMsg = error instanceof Error ? error.message : String(error);
-				activeStore.setGlobalError(errorMsg || 'An unknown API error occurred fetching constitution content.'); // Use method
+				activeStore.setGlobalError(errorMsg || 'An unknown API error occurred fetching constitution content.'); // Updated to use activeStore
 				throw error;
 			} else {
 				console.log(`API Fetch aborted: ${BASE_URL}/constitutions/${encodeURIComponent(relativePath)}/content`);

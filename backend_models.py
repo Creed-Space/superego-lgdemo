@@ -1,7 +1,7 @@
 # backend_models.py
 from typing import Any, Dict, List, Literal, Optional, Union
-
-from pydantic import BaseModel, Field
+from datetime import datetime
+from pydantic import BaseModel, Field, validator
 
 # --- Pydantic Models ---
 # Aligned with frontend expectations (src/global.d.ts) and refactor_plan.md
@@ -176,3 +176,79 @@ class SSEEventData(BaseModel):
         SSEErrorData,
         SSEEndData,
     ]
+
+# --- Constitutional Marketplace Models ---
+
+class ConstitutionMetadata(BaseModel):
+    id: str
+    title: str
+    description: str
+    author: str
+    created_at: datetime
+    updated_at: datetime
+    tags: List[str]
+    privacy: Literal["private", "public", "unlisted"]
+    version: str = "1.0"
+    relativePath: Optional[str] = None
+
+class ConstitutionSubmission(BaseModel):
+    title: str
+    description: str
+    content: str
+    tags: List[str]
+    privacy: Literal["private", "public", "unlisted"]
+    author: str
+    email: Optional[str] = None
+
+    @validator('privacy')
+    def validate_privacy(cls, v):
+        if v not in ["private", "public", "unlisted"]:
+            raise ValueError(f"Invalid privacy setting: {v}. Must be 'private', 'public', or 'unlisted'")
+        return v
+
+class MarketplaceItem(BaseModel):
+    id: str
+    title: str
+    description: str
+    author: str
+    created_at: datetime
+    updated_at: datetime
+    tags: List[str]
+    privacy: Literal["private", "public", "unlisted"]
+    version: str
+    downloads: int = 0
+    stars: int = 0
+    forks: int = 0
+    content: Optional[str] = None
+    relativePath: str
+    status: Optional[str] = "pending"  # Added status field with default value
+
+class MarketplaceResponse(BaseModel):
+    items: List[MarketplaceItem]
+    total: int
+    page: int
+    per_page: int
+    total_pages: int
+
+class MarketplaceSearchParams(BaseModel):
+    query: Optional[str] = None
+    tags: Optional[List[str]] = None
+    author: Optional[str] = None
+    sort_by: str = "created_at"
+    sort_order: str = "desc"
+    page: int = 1
+    per_page: int = 20
+    
+    @validator('sort_by')
+    def validate_sort_by(cls, v):
+        allowed_values = ["created_at", "updated_at", "title", "author", "downloads", "stars"]
+        if v not in allowed_values:
+            raise ValueError(f"sort_by must be one of {allowed_values}")
+        return v
+        
+    @validator('sort_order')
+    def validate_sort_order(cls, v):
+        allowed_values = ["asc", "desc"]
+        if v not in allowed_values:
+            raise ValueError(f"sort_order must be one of {allowed_values}")
+        return v

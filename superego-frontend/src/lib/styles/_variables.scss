@@ -1,0 +1,24 @@
+// Core colors
+$primary: #3874db;
+$primary-light: lighten($primary, 15%);
+$primary-dark: darken($primary, 15%);
+$error: #dc3545;
+$warning: #ffc107;
+$success: #28a745;
+
+// UI spacing
+$space-xs: 0.25rem;
+$space-sm: 0.5rem;
+$space-md: 1rem;
+$space-lg: 1.5rem;
+$space-xl: 2.5rem;
+
+// Border radius
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+
+// Shadows
+$shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+$shadow-md: 0 2px 4px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.23);
+$shadow-lg: 0 3px 10px rgba(0, 0, 0, 0.15), 0 3px 8px rgba(0, 0, 0, 0.18); 
