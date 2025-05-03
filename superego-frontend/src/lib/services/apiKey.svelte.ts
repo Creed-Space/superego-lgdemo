@@ -1,33 +1,9 @@
 import { logExecution } from '../utils/utils';
 import { activeStore } from '$lib/state/active.svelte';
-import { getEncryptedApiKey, setApiKey } from '$lib/state/apiKey.svelte';
+import { getEncryptedApiKey } from '$lib/state/apiKey.svelte';
 import { getOrCreateSessionId } from '$lib/utils/crypto';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
-
-/**
- * Initializes the API key from localStorage if available
- * @returns A promise that resolves when initialization is complete
- */
-export async function initializeApiKey(): Promise<void> {
-  return logExecution('Initialize API key', async () => {
-    const encryptedKey = getEncryptedApiKey();
-    
-    if (encryptedKey) {
-      console.log('[apiKey.svelte.ts] Found encrypted API key in localStorage, sending to backend...');
-      try {
-        await sendApiKeyToBackend();
-        console.log('[apiKey.svelte.ts] Successfully initialized API key from localStorage');
-      } catch (error) {
-        console.error('[apiKey.svelte.ts] Error initializing API key:', error);
-        // Don't throw the error - we'll let the UI handle displaying the API key input
-      }
-    } else {
-      console.log('[apiKey.svelte.ts] No API key found in localStorage');
-      activeStore.setGlobalError('Please enter your API key');
-    }
-  });
-}
 
 /**
  * Sends the encrypted API key to the backend server

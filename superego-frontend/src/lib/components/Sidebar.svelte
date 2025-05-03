@@ -1,42 +1,35 @@
 <script lang="ts">
   import { preventDefault } from 'svelte/legacy';
-  import { tick } from "svelte";
-  import { sessionStore, type UISessionState } from "../state/session.svelte";
-  import ApiKeyInput from "./ApiKeyInput.svelte";
-  import { MarketplacePage } from "./marketplace";
-  import { onMount } from 'svelte';
 
-  // Use @iconify/svelte for icons
-  import Icon from '@iconify/svelte';
-  
-  // Icon names we'll use
-  const ICON_EDIT = 'fluent:edit-24-regular';
-  const ICON_DELETE = 'fluent:delete-24-regular';
-  const ICON_PLUS = 'fluent:add-24-regular';
+  import { tick } from "svelte";
+  import { sessionStore } from "../state/session.svelte";
+  import ApiKeyInput from "./ApiKeyInput.svelte";
+
+  import IconEdit from "~icons/fluent/edit-24-regular";
+  import IconDelete from "~icons/fluent/delete-24-regular";
+  import IconAdd from "~icons/fluent/add-24-regular";
 
   // --- Component State ---
   let editingSessionId: string | null = $state(null);
   let editingName: string = $state("");
   let originalEditingName: string = "";
   let renameInput: HTMLInputElement | null = $state(null);
-  let showMarketplace = $state(false);
 
   // --- Reactive Derivations ---
-  let sortedSessions = $derived(Object.values(sessionStore.uiSessions).sort(
-    (a: UISessionState, b: UISessionState) => new Date(b.lastUpdatedAt).getTime() - new Date(a.lastUpdatedAt).getTime()
+  let sortedSessions = $derived(Object.values(sessionStore.uiSessions).sort( // Reverted to simple expression
+    (a: UISessionState, b: UISessionState) =>
+      new Date(b.lastUpdatedAt).getTime() - new Date(a.lastUpdatedAt).getTime()
   ));
 
   // --- Functions ---
   function handleNewChat() {
-    showMarketplace = false;
     sessionStore.createNewSession();
   }
 
   function selectConversation(sessionId: string) {
-    if (sessionId === sessionStore.activeSessionId) return;
+    if (sessionId === sessionStore.activeSessionId) return; // Access directly
     editingSessionId = null;
-    showMarketplace = false;
-    sessionStore.setActiveSessionId(sessionId);
+    sessionStore.setActiveSessionId(sessionId); // Use setter method
   }
 
   function startRename(event: MouseEvent, session: UISessionState) {
@@ -78,18 +71,22 @@
   async function handleDelete(event: MouseEvent, sessionId: string) {
     event.stopPropagation();
 
-    const sessionToDelete = sessionStore.uiSessions[sessionId];
+    // Use $uiSessions store directly
+    const sessionToDelete = sessionStore.uiSessions[sessionId]; // Access directly
     if (!sessionToDelete) return;
 
-    if (!confirm(`Are you sure you want to delete session "${sessionToDelete.name}"?`)) {
+    if (
+      !confirm(
+        `Are you sure you want to delete session "${sessionToDelete.name}"?`
+      )
+    ) {
       return;
     }
 
+    // Call imported function to delete frontend session state
+    // Direct mutation for now, assuming SessionStateStore handles persistence via $effect
+    // and sessionManager.deleteSession will be updated/removed later.
     sessionStore.deleteSession(sessionId);
-  }
-
-  function toggleMarketplace() {
-    showMarketplace = !showMarketplace;
   }
 </script>
 
@@ -101,34 +98,22 @@
       <ApiKeyInput />
     </div>
     
-    <!-- Marketplace & New Session Buttons -->
-    <div class="sidebar-actions">
-      <button
-        class="action-button"
-        class:active={showMarketplace}
-        onclick={toggleMarketplace}
-        title="Constitution Marketplace"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect width="20" height="14" x="2" y="5" rx="2" />
-          <line x1="2" x2="22" y1="10" y2="10" />
-        </svg>
-        Marketplace
-      </button>
-      
-      <button
-        class="action-button"
-        onclick={handleNewChat}
-        title="New Session"
-      >
-        <Icon icon={ICON_PLUS} />
-        New Session
-      </button>
-    </div>
-    
     <!-- === Session List === -->
     <ul class="thread-list">
+      <!-- Iterate over sortedSessions derived from $uiSessions -->
+      <!-- New Session Button as first list item -->
+      <li class="new-session-list-item">
+        <button
+          class="new-session-button session-item-base"
+          onclick={handleNewChat}
+          title="New Session"
+        >
+          <IconAdd />
+          <span>Add Session</span>
+        </button>
+      </li>
       {#each sortedSessions as session (session.sessionId)}
+        <!-- Use $activeSessionId store directly -->
         <li
           class:active={session.sessionId === sessionStore.activeSessionId}
           class:editing={editingSessionId === session.sessionId}
@@ -164,7 +149,7 @@
                   onclick={(e) => startRename(e, session)}
                   disabled={false}
                 >
-                  <Icon icon={ICON_EDIT} />
+                  <IconEdit />
                 </button>
                 <button
                   class="icon-button delete-button"
@@ -172,7 +157,7 @@
                   onclick={(e) => handleDelete(e, session.sessionId)}
                   disabled={false}
                 >
-                  <Icon icon={ICON_DELETE} />
+                  <IconDelete />
                 </button>
               </div>
             </div>
@@ -180,6 +165,7 @@
         </li>
       {:else}
         <li class="empty-list">No conversations yet.</li>
+        <!-- === Empty List Message === -->
       {/each}
     </ul>
   </div>
@@ -399,38 +385,6 @@
     margin: 0;
     display: block;
     border-bottom: none;
-  }
-
-  .sidebar-actions {
-    display: flex;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-md);
-  }
-  
-  .action-button {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 4px;
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--input-border);
-    cursor: pointer;
-    font-size: 0.9rem;
-    color: var(--text-primary);
-    transition: background-color 0.2s;
-    flex: 1;
-    justify-content: center;
-  }
-  
-  .action-button:hover {
-    background-color: var(--bg-secondary);
-  }
-  
-  .action-button.active {
-    background-color: var(--primary);
-    color: white;
-    border-color: var(--primary);
   }
 
   @media (max-width: 768px) { }

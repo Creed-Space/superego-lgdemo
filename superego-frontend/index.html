@@ -5,34 +5,9 @@
     <link rel="icon" type="image/svg+xml" href="/brain-icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Superego Demo</title>
-    <style>
-      #error-display {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        background: #ff5555;
-        color: white;
-        padding: 10px;
-        z-index: 9999;
-        font-family: monospace;
-        white-space: pre-wrap;
-        max-height: 50vh;
-        overflow: auto;
-      }
-    </style>
   </head>
   <body>
     <div id="app"></div>
-    <script>
-      window.addEventListener('error', function(event) {
-        console.error('Caught JS error:', event);
-        const errorDiv = document.createElement('div');
-        errorDiv.id = 'error-display';
-        errorDiv.innerHTML = `<strong>JavaScript Error:</strong>\n${event.message}\n\nAt: ${event.filename}:${event.lineno}:${event.colno}\n\nStack: ${event.error?.stack || 'No stack available'}`;
-        document.body.prepend(errorDiv);
-      });
-    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,4 +1,4 @@
-﻿Product Requirements Document: Constitutional Marketplace (Creed.Space)
+﻿Product Requirements Document: Constitutional Marketplace (Creeds.World)
 Version: 1.02
 Date: April 28, 2025
 1. Introduction
@@ -130,7 +130,21 @@ Nell Watson 1*, Ahmed Amer 2, Evan Harris 3, Preeti Ravindra 4, Joe Rayner 5, Sh
 
 
 *        Correspondence: eleanorwatson@connect.glos.ac.uk
-Citation: Watson
+Citation: Watson, N., Ahmer, A., Harris, E., Ravindra, P., Raynor, J., Zhang, S.; Personalized Constitutionally-Aligned Agentic Superego. 2025, 14, Firstpage–Lastpage. https://doi.org/10.3390/xxxxx
+Academic Editor: Firstname Lastname
+Received: date
+Accepted: date
+Published: date
+Publisher’s Note: MDPI stays neutral with regard to jurisdictional claims in published maps and institutional affiliations.
+ A picture containing text, clipart
+
+Description automatically generated 
+
+Copyright: © 2025 by the authors. Submitted for possible open access publication under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/).
+	Abstract: Agentic AI systems capable of situation analysis and autonomous planning are on the rise, yet ensuring safe and value-aligned behavior remains a pressing challenge. This paper proposes a novel ‘superego’ agent—a personalized oversight mechanism designed to steer AI planning processes according to both broad ethical guidelines and individual user preferences. We detail the motivations behind this concept, provide an outline for how a superego agent might integrate with open-source agentic AI frameworks, and propose methods for evaluating its effectiveness in real-time ethical monitoring for issues with the alignment challenges of models, users, and tools. This paper describes our intended approach, key objectives, and anticipated impacts of personalized moral alignment in next-generation AI systems. We provide a practical demonstration of these techniques, along with an implementation to interface directly with third-party models. Superego constitutions oriented towards a range of religions, creeds, industries, and moral theories, which facilitate variable levels of adherence, are also available in supplementary data.
+Keywords: Agentic AI systems, Alignment, Personalization, Ethical Guardrails, Superego Agent
+
+
 ________________
 
 

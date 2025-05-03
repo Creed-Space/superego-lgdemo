@@ -14,11 +14,9 @@ CONFIG = {
     },
     "streaming": True,
     "sessions_dir": "data/sessions",
-    "constitutions_dir": "data/constitutions",
-    "marketplace_dir": "data/marketplace"
+    "constitutions_dir": "data/constitutions"
 }
 
 # Ensure directories exist
 Path(CONFIG["sessions_dir"]).mkdir(parents=True, exist_ok=True)
 Path(CONFIG["constitutions_dir"]).mkdir(parents=True, exist_ok=True)
-Path(CONFIG["marketplace_dir"]).mkdir(parents=True, exist_ok=True)

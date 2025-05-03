@@ -1,5 +1,0 @@
-Starting backend server...
-INFO:     Will watch for changes in these directories: ['/Users/nellwatson/Market5']
-ERROR:    [Errno 48] Address already in use
-Included API routers.
-Starting Uvicorn server on 127.0.0.1:8000 (Reload: enabled)
