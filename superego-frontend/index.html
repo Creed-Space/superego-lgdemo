@@ -8,7 +8,18 @@
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
     <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
     <title>Superego Agent Demo | Runtime Console</title>
-  </head>
+
+<style>
+/* Soft page-to-page cross-fade, matching nellwatson.com. Browsers without
+   cross-document View Transitions keep their normal navigation behaviour. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+</style>
+</head>
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
