@@ -6,9 +6,9 @@ This document outlines the best practices and principles to follow during the fr
 
 *   **Eliminate Redundancy:** Replace repetitive logic (e.g., long `if/else if` chains) with cleaner structures like maps, dictionaries, or helper functions.
 *   **Simplify Complexity:** Refactor deeply nested structures, complex conditionals, and convoluted logic for better readability and maintainability. Aim for elegant, functional solutions.
-*   **Improve Error Handling:** Ensure error handling is robust but not overly clunky or verbose.
+*   **Improve Error Handling:** Ensure error handling is reliable but not overly clunky or verbose.
 *   **Remove Dead Code:** Identify and remove any unused variables, functions, or components.
-*   **No Band-Aid Fixes:** Prioritize robust, well-engineered solutions over quick hacks. Think about future maintainability and scalability.
+*   **No Band-Aid Fixes:** Prioritize well-engineered, maintainable solutions over quick hacks. Think about future maintainability and scalability.
 
 ## 2. Modularity & File Structure
 

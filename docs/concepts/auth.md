@@ -65,7 +65,7 @@ A typical authentication setup involves three main components:
     * Receives tokens from auth provider
     * Includes these tokens in requests to LangGraph backend
 
-Here's how these components typically interact:
+These components typically interact as follows:
 
 ```mermaid
 sequenceDiagram

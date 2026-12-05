@@ -5,7 +5,7 @@ This guide reviews common patterns for agentic systems. In describing these syst
 > Workflows are systems where LLMs and tools are orchestrated through predefined code paths.
 > Agents, on the other hand, are systems where LLMs dynamically direct their own processes and tool usage, maintaining control over how they accomplish tasks.
 
-Here is a simple way to visualize these differences:
+The diagram below visualizes these differences:
 
 ![Agent Workflow](../../concepts/img/agent_workflow.png)
 
@@ -287,7 +287,7 @@ With parallelization, LLMs work simultaneously on a task:
     def aggregator(state: State):
         """Combine the joke and story into a single output"""
 
-        combined = f"Here's a story, joke, and poem about {state['topic']}!\n\n"
+        combined = f"A story, joke, and poem about {state['topic']}:\n\n"
         combined += f"STORY:\n{state['story']}\n\n"
         combined += f"JOKE:\n{state['joke']}\n\n"
         combined += f"POEM:\n{state['poem']}"
@@ -363,7 +363,7 @@ With parallelization, LLMs work simultaneously on a task:
     def aggregator(topic, joke, story, poem):
         """Combine the joke and story into a single output"""
 
-        combined = f"Here's a story, joke, and poem about {topic}!\n\n"
+        combined = f"A story, joke, and poem about {topic}:\n\n"
         combined += f"STORY:\n{story}\n\n"
         combined += f"JOKE:\n{joke}\n\n"
         combined += f"POEM:\n{poem}"
@@ -522,7 +522,7 @@ Routing classifies an input and directs it to a followup task. As noted in the [
 
     **Examples**
 
-    [Here](https://langchain-ai.github.io/langgraph/tutorials/rag/langgraph_adaptive_rag_local/) is RAG workflow that routes questions. See our video [here](https://www.youtube.com/watch?v=bq1Plo2RhYI).
+    This [RAG workflow](https://langchain-ai.github.io/langgraph/tutorials/rag/langgraph_adaptive_rag_local/) demonstrates question routing. See the [video walkthrough](https://www.youtube.com/watch?v=bq1Plo2RhYI).
 
 === "Functional API"
 
@@ -672,7 +672,7 @@ With orchestrator-worker, an orchestrator breaks down a task and delegates each 
         report_sections = planner.invoke(
             [
                 SystemMessage(content="Generate a plan for the report."),
-                HumanMessage(content=f"Here is the report topic: {state['topic']}"),
+                HumanMessage(content=f"Report topic: {state['topic']}"),
             ]
         )
 
@@ -689,8 +689,7 @@ With orchestrator-worker, an orchestrator breaks down a task and delegates each 
                     content="Write a report section following the provided name and description. Include no preamble for each section. Use markdown formatting."
                 ),
                 HumanMessage(
-                    content=f"Here is the section name: {state['section'].name} and description: |
- {state['section'].description}"
+                    content=f"Section name: {state['section'].name} and description: {state['section'].description}"
                 ),
             ]
         )
@@ -760,7 +759,7 @@ With orchestrator-worker, an orchestrator breaks down a task and delegates each 
 
     **Examples**
 
-    [Here](https://github.com/langchain-ai/report-mAIstro) is a project that uses orchestrator-worker for report planning and writing. See our video [here](https://www.youtube.com/watch?v=wSxZ7yFbbas).
+    This [report-mAIstro project](https://github.com/langchain-ai/report-mAIstro) uses orchestrator-worker for report planning and writing. See the [video demonstration](https://www.youtube.com/watch?v=wSxZ7yFbbas).
 
 
 === "Functional API"
@@ -797,7 +796,7 @@ With orchestrator-worker, an orchestrator breaks down a task and delegates each 
         report_sections = planner.invoke(
             [
                 SystemMessage(content="Generate a plan for the report."),
-                HumanMessage(content=f"Here is the report topic: {topic}"),
+                HumanMessage(content=f"Report topic: {topic}"),
             ]
         )
 
@@ -813,8 +812,7 @@ With orchestrator-worker, an orchestrator breaks down a task and delegates each 
             [
                 SystemMessage(content="Write a report section."),
                 HumanMessage(
-                    content=f"Here is the section name: {section.name} and description: |
- {section.description}"
+                    content=f"Section name: {section.name} and description: {section.description}"
                 ),
             ]
         )
@@ -952,9 +950,9 @@ In the evaluator-optimizer workflow, one LLM call generates a response while ano
 
     **Examples**
 
-    [Here](https://github.com/langchain-ai/research-rabbit) is an assistant that uses evaluator-optimizer to improve a report. See our video [here](https://www.youtube.com/watch?v=XGuTzHoqlj8).
+    This [research-rabbit assistant](https://github.com/langchain-ai/research-rabbit) uses evaluator-optimizer to improve a report. See the [video demonstration](https://www.youtube.com/watch?v=XGuTzHoqlj8).
 
-    [Here](https://langchain-ai.github.io/langgraph/tutorials/rag/langgraph_adaptive_rag_local/) is a RAG workflow that grades answers for hallucinations or errors. See our video [here](https://www.youtube.com/watch?v=bq1Plo2RhYI).
+    This [RAG workflow](https://langchain-ai.github.io/langgraph/tutorials/rag/langgraph_adaptive_rag_local/) grades answers for hallucinations or errors. See the [video walkthrough](https://www.youtube.com/watch?v=bq1Plo2RhYI).
 
 === "Functional API"
 
@@ -1163,7 +1161,7 @@ llm_with_tools = llm.bind_tools(tools)
 
     **Examples**
 
-    [Here](https://github.com/langchain-ai/memory-agent) is a project that uses a tool calling agent to create / store long-term memories.
+    This [memory-agent project](https://github.com/langchain-ai/memory-agent) uses a tool calling agent to create and store long-term memories.
 
 === "Functional API"
 

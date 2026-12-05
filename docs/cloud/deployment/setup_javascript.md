@@ -72,7 +72,7 @@ my-app/
 
 Implement your graphs! Graphs can be defined in a single file or multiple files. Make note of the variable names of each compiled graph to be included in the LangGraph application. The variable names will be used later when creating the [LangGraph API configuration file](../reference/cli.md#configuration-file).
 
-Here is an example `agent.ts`:
+An example `agent.ts` follows:
 
 ```ts
 import type { AIMessage } from "@langchain/core/messages";

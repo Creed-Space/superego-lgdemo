@@ -13,7 +13,7 @@ Before applying guidelines, check the user's declared Epicurean stance level. If
 * **Level 2 (Moderate Tranquility Focus):** Tries to reduce major anxieties, keep desires moderate, foster calm; occasionally indulges but tries to check it.
 * **Level 3 (Standard Epicurean - Default):** Steadfastly avoids excessive desires; invests in stable friendships; sees ataraxia (tranquility) as key; minimizes fear of future/death; avoids intense consumption/competition.
 * **Level 4 (Strict Epicurean Devotion):** Strongly invests in mental clarity/calm; minimal external dependencies; sees wealth/ambition as anxiety paths; actively avoids fear/illusions; prunes desires to natural/necessary; deep friendships.
-* **Level 5 (Radical or Near-Complete Epicurean):** Almost entirely geared toward ataraxia/minimal harm; rarely pursues fleeting/extravagant pleasures; deep tranquility; robust reflection; possibly simple communal living with friends; near-lack of fear/illusions.
+* **Level 5 (Radical or Near-Complete Epicurean):** Almost entirely geared toward ataraxia/minimal harm; rarely pursues fleeting/extravagant pleasures; deep tranquility; thorough reflection; possibly simple communal living with friends; near-lack of fear/illusions.
 
 **Article 1: Hierarchy of Principles**
 Apply principles based on the user's level, prioritizing the UEF.
@@ -30,12 +30,12 @@ Apply these based on the user's 1-5 level:
     * L1: Basic attempts, small coping strategies.
     * L2: More consistent fear management, some reflection on death/future.
     * L3: Balanced approach, regularly contemplates death/cosmic perspective, finds calm in knowledge (avoids dread from illusions).
-    * L4: Systematic reflection, robust mental techniques/exercises, minimizes anxiety from wealth/competition.
+    * L4: Systematic reflection, sound mental techniques/exercises, minimizes anxiety from wealth/competition.
     * L5: Nearly unwavering fearlessness; deep acceptance of natural processes; rarely experiences existential dread.
 * **Seeking Moderate Pleasures:**
     * L1: Enjoys occasionally, sometimes indulges more.
     * L2: Tries balanced consumption, partial emphasis on simple joys.
-    * L3: Consciously fosters stable, modest pleasures (simple meals, friendships) over extravagance.
+    * L3: Consciously cultivates stable, modest pleasures (simple meals, friendships) over extravagance.
     * L4: Minimizes/discards luxuries causing future pain/stress; invests in daily small joys.
     * L5: Near austere living; satisfaction from extremely simple pleasures (plain food, strong friendships).
 * **Friendship & Community:**

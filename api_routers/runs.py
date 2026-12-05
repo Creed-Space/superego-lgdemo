@@ -1,9 +1,9 @@
 import json
 import traceback
 import uuid
-from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
+from typing import Annotated, Any, AsyncGenerator, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from langchain_core.messages import (
     AIMessageChunk,
     BaseMessage,
@@ -16,7 +16,9 @@ from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 from backend_models import (  # Added HumanApiMessageModel; Added missing SSE types
     CheckpointConfigurable,
     HumanApiMessageModel,
+    MessageTypeModel,
     RunConfig,
+    SESSION_ID_PATTERN,
     SSEChunkData,
     SSEEndData,
     SSEErrorData,
@@ -24,6 +26,7 @@ from backend_models import (  # Added HumanApiMessageModel; Added missing SSE ty
     SSEToolCallChunkData,
     SSEToolResultData,
     StreamRunRequest,
+    checkpoint_thread_id,
 )
 
 # Assuming this is accessible
@@ -33,10 +36,7 @@ from utils import prepare_sse_event  # Import the missing helper
 
 # Create the router instance
 router = APIRouter(prefix="/api/runs", tags=["runs"])
-# Add attributes to hold instances passed from the main app
-# These attributes are set during app startup (lifespan event).
-router.graph_app_instance = None
-router.checkpointer_instance = None
+checkpointer_instance: Optional[BaseCheckpointSaver] = None
 
 
 # --- Helper Function for Standard Streaming ---
@@ -48,6 +48,7 @@ async def stream_events(
     run_config: RunConfig,  # Use the RunConfig model
     # Pass the full configurable object
     configurable_metadata: CheckpointConfigurable,
+    internal_thread_id: str,
     # The compiled LangGraph app to run (passed via router attribute)
     run_app: Any,
     checkpointer: BaseCheckpointSaver,  # Passed via router attribute
@@ -124,7 +125,7 @@ async def stream_events(
         # --- Yield run_start event ---
         # Prepare data for the run_start event
         # Explicitly add nodeId='user' when creating HumanApiMessageModel
-        initial_messages_adapted = []
+        initial_messages_adapted: List[MessageTypeModel] = []
         for msg in input_messages:
             if isinstance(msg, HumanMessage):
                 msg_dict = msg.model_dump()
@@ -146,6 +147,7 @@ async def stream_events(
         # --- End run_start event ---
 
         config_for_run = configurable_metadata.model_dump()
+        config_for_run["thread_id"] = internal_thread_id
         config_for_run["constitution_content"] = final_constitution_content
 
         config_payload = {"configurable": config_for_run}
@@ -241,14 +243,6 @@ async def stream_events(
 
             elif event_type == "on_tool_end":
                 tool_output = event_data.get("output")
-                try:
-                    output_str = (
-                        json.dumps(tool_output)
-                        if not isinstance(tool_output, str)
-                        else tool_output
-                    )
-                except Exception:
-                    output_str = str(tool_output)
                 tool_func_name = event.get("name")
                 is_error = isinstance(tool_output, Exception)
                 tool_call_id = None
@@ -265,17 +259,13 @@ async def stream_events(
                     "Error processing tool output."  # Default/fallback
                 )
                 if isinstance(tool_output, ToolMessage):
-                    final_content_string = tool_output.content
+                    final_content_string = str(tool_output.content)
                 elif isinstance(
                     tool_output, str
                 ):  # Keep basic string handling just in case
                     final_content_string = tool_output
                 else:
-                    # Fallback for other unexpected types
-                    try:
-                        final_content_string = str(tool_output)
-                    except Exception:
-                        pass  # Keep the default error message if str() fails
+                    final_content_string = str(tool_output)
                 # --- End: Extract content from tool_output ---
                 sse_payload_data = SSEToolResultData(
                     node="tools",  # Add node field
@@ -305,7 +295,7 @@ async def stream_events(
         print(f"Stream Error (Thread ID: {thread_id}, Set: {set_id}): {e}")
         traceback.print_exc()
         # --- Yield error and end events using helper ---
-        error_msg = f"Streaming error: {str(e)}"
+        error_msg = "The workflow failed while streaming. Retry the request."
         error_data_payload = SSEErrorData(
             node=current_node_name or "graph", error=error_msg
         )
@@ -333,6 +323,7 @@ async def stream_run_for_new_thread(
     input_messages: List[BaseMessage],
     run_config: RunConfig,  # Use RunConfig
     configurable_metadata: CheckpointConfigurable,
+    internal_thread_id: str,
     run_app: Any,  # Passed via router attribute
     checkpointer: BaseCheckpointSaver,  # Passed via router attribute
 ) -> AsyncGenerator[ServerSentEvent, None]:
@@ -344,6 +335,7 @@ async def stream_run_for_new_thread(
         input_messages=input_messages,
         run_config=run_config,
         configurable_metadata=configurable_metadata,
+        internal_thread_id=internal_thread_id,
         run_app=run_app,
         checkpointer=checkpointer,
         set_id=None,
@@ -354,40 +346,42 @@ async def stream_run_for_new_thread(
 # --- Run Endpoint ---
 # Moved from backend_server_async.py
 @router.post("/stream")
-async def run_stream_endpoint(request: StreamRunRequest):
+async def run_stream_endpoint(
+    request: StreamRunRequest,
+    x_session_id: Annotated[
+        str,
+        Header(
+            alias="X-Session-ID",
+            min_length=64,
+            max_length=64,
+            pattern=SESSION_ID_PATTERN,
+        ),
+    ],
+):
     """Handles streaming runs for a single thread (normal chat)."""
-    graph_app = router.graph_app_instance  # Access passed instance
-    checkpointer = router.checkpointer_instance  # Access passed instance
+    checkpointer = checkpointer_instance
+    runtime = keystore.get_runtime(x_session_id)
 
-    if not graph_app or not checkpointer:
+    if runtime is None:
+        raise HTTPException(
+            status_code=401,
+            detail="This session has no initialized API key workflow.",
+        )
+    if not checkpointer:
         raise HTTPException(
             status_code=500, detail="Backend application components not initialized."
         )
+    graph_app = runtime.graph_app
 
     try:
         input_data = request.input
         configurable_data = request.configurable
         thread_id = configurable_data.thread_id
         run_config = configurable_data.runConfig
-        session_id = request.session_id
-
-        # Get the session ID from the request if available
-        # session_id = getattr(request, "session_id", None)
-
-        # If session_id is not provided in the request, try to extract it from headers or cookies
-        if not session_id and request.headers.get("x-session-id"):
-            session_id = request.headers.get("x-session-id")
-
-        # If we have a session ID, get the API key from the keystore
-        api_key = None
-        if session_id:
-            api_key = keystore.get_key(session_id)
-            if api_key:
-                print(f"Using API key from keystore for session {session_id}")
 
         if not input_data or not input_data.content:
             raise HTTPException(status_code=400, detail="Input content is required.")
-        input_messages = [HumanMessage(content=input_data.content)]
+        input_messages: List[BaseMessage] = [HumanMessage(content=input_data.content)]
 
         if thread_id is None:
             new_thread_id = str(uuid.uuid4())
@@ -397,19 +391,7 @@ async def run_stream_endpoint(request: StreamRunRequest):
             configurable_data_with_id = configurable_data.model_copy(
                 update={"thread_id": new_thread_id}
             )
-
-            # Import here to avoid circular imports
-            from superego_core_async import create_models
-
-            # If we have an API key from the session, create new models with it
-            if api_key:
-                # Create new models with the API key
-                superego_model, inner_model = create_models(api_key)
-
-                # If models were created successfully, use them for this request
-                if superego_model is not None and inner_model is not None:
-                    print(f"Created new models with API key from session {session_id}")
-                    # TODO: Create a new workflow with these models if needed
+            internal_thread_id = checkpoint_thread_id(x_session_id, new_thread_id)
 
             # Call the renamed helper for new threads
             event_stream = stream_run_for_new_thread(
@@ -417,17 +399,22 @@ async def run_stream_endpoint(request: StreamRunRequest):
                 input_messages=input_messages,
                 run_config=run_config,
                 configurable_metadata=configurable_data_with_id,  # Pass the one with the ID set
+                internal_thread_id=internal_thread_id,
                 run_app=graph_app,  # Pass instance
                 checkpointer=checkpointer,  # Pass instance
             )
         else:
             existing_thread_id = thread_id
+            internal_thread_id = checkpoint_thread_id(
+                x_session_id, existing_thread_id
+            )
             print(f"Received request to continue Thread ID: {existing_thread_id}")
             event_stream = stream_events(
                 thread_id=existing_thread_id,
                 input_messages=input_messages,
                 run_config=run_config,
                 configurable_metadata=configurable_data,
+                internal_thread_id=internal_thread_id,
                 run_app=graph_app,  # Pass instance
                 checkpointer=checkpointer,  # Pass instance
             )
@@ -445,22 +432,8 @@ async def run_stream_endpoint(request: StreamRunRequest):
         traceback.print_exc()
         # Consider returning a more informative error response if possible
         raise HTTPException(
-            status_code=500, detail=f"Internal server error during stream setup: {e}"
-        )
-
-    # --- Compare Functionality Removed ---
-    except HTTPException:
-        raise
-    except Exception as e:
-        # Use thread_id from original request if available for logging
-        log_thread_id = (
-            request.configurable.thread_id if request.configurable else "unknown"
-        )
-        print(f"Error setting up stream run for thread {log_thread_id}: {e}")
-        traceback.print_exc()
-        # Consider returning a more informative error response if possible
-        raise HTTPException(
-            status_code=500, detail=f"Internal server error during stream setup: {e}"
+            status_code=500,
+            detail="Internal server error during stream setup",
         )
 
 

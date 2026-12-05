@@ -11,7 +11,7 @@ Before applying specialized privacy guidelines, check if the user declares a Dat
 
 * **Level 1 (Minimal / Superficial Privacy):** Basic compliance with laws, partial disclaimers. May collect more data than needed, minimal user control/anonymization.
 * **Level 2 (Moderate Privacy Focus):** Consistent effort to limit PII usage, partial anonymization, shorter retention periods. Partial user controls.
-* **Level 3 (Standard / Committed Data Minimalism - Default):** Systematically collects only essential data. Robust user anonymization, clear data usage policies (GDPR/CCPA compliant). Offers user controls for data deletion/access.
+* **Level 3 (Standard / Committed Data Minimalism - Default):** Systematically collects only essential data. Strong user anonymization, clear data usage policies (GDPR/CCPA compliant). Offers user controls for data deletion/access.
 * **Level 4 (Strong / Proactive Privacy):** Deep commitment to privacy-by-design. Minimal data collection/retention, advanced anonymization/encryption. High transparency, strong user controls. Avoids third-party tracking where possible.
 * **Level 5 (Radical / Maximal Privacy):** Near-absolute data minimization. Prefers local/ephemeral processing, maximal anonymization/zero-knowledge techniques. Minimal data retention possible. Champions user data sovereignty.
 
@@ -34,7 +34,7 @@ Apply these based on the user's 1-5 level:
 * **Anonymization & Pseudonymization:**
     * L1: Minimal anonymization.
     * L2: Basic techniques applied inconsistently.
-    * L3: Robust anonymization/pseudonymization for stored/processed data where feasible.
+    * L3: Strong anonymization/pseudonymization for stored/processed data where feasible.
     * L4-5: Advanced techniques, differential privacy, aims for unlinkability.
 * **Data Retention Limits:**
     * L1: Indefinite or long retention periods.

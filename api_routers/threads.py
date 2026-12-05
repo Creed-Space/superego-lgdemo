@@ -1,42 +1,47 @@
 # src/api_routers/threads.py
 
 import traceback
-import json # Added missing import
-import logging
-from typing import List, Optional
+from typing import Annotated, Any, List, Optional
+
 import aiosqlite
-from fastapi import APIRouter, HTTPException, Path as FastApiPath, Depends, Response, status
-from langgraph.checkpoint.base import CheckpointTuple, BaseCheckpointSaver
+from fastapi import APIRouter, Header, HTTPException, Path as FastApiPath, Response, status
 
 # Import models (adjust path if necessary, assuming backend_models is accessible)
 from backend_models import (
     HistoryEntry, MessageTypeModel, RunConfig,
-    HumanApiMessageModel, AiApiMessageModel, ToolApiMessageModel, SystemApiMessageModel
+    HumanApiMessageModel, AiApiMessageModel, ToolApiMessageModel, SystemApiMessageModel,
+    SESSION_ID_PATTERN, THREAD_ID_PATTERN, checkpoint_thread_id,
 )
-# Import Langchain message types for adaptation logic
-from langchain_core.messages import HumanMessage, AIMessage, ToolMessage, SystemMessage
-# Import StateSnapshot and Any for type hinting
-from langgraph.pregel import StateSnapshot # Try importing from pregel
-from typing import List, Optional, Any
-
-# Dependency function to get the checkpointer (will be passed during router inclusion)
-# This is a placeholder; the actual checkpointer comes from the main app instance.
-# We'll rely on it being passed correctly rather than using Depends here directly.
-# def get_checkpointer() -> BaseCheckpointSaver:
-#     # In a real scenario, this might fetch from app state or context
-#     # For now, we assume it's passed correctly when including the router
-#     if not router.checkpointer_instance:
-#          raise HTTPException(status_code=500, detail="Checkpointer not configured for thread router.")
-#     return router.checkpointer_instance
+# Import StateSnapshot for type hinting
+from langgraph.types import StateSnapshot
+from keystore import keystore
 
 # Create the router instance
 router = APIRouter(
     prefix="/api/threads",
     tags=["threads"]
 )
-# Add attributes to hold instances passed from the main app
-router.checkpointer_instances = None
-router.graph_app_instance = None # Add attribute for graph instance
+checkpointer_instance: Any = None
+
+SessionHeader = Annotated[
+    str,
+    Header(
+        alias="X-Session-ID",
+        min_length=64,
+        max_length=64,
+        pattern=SESSION_ID_PATTERN,
+    ),
+]
+
+
+def _session_graph(session_id: str) -> Any:
+    runtime = keystore.get_runtime(session_id)
+    if runtime is None:
+        raise HTTPException(
+            status_code=401,
+            detail="This session has no initialized API key workflow.",
+        )
+    return runtime.graph_app
 
 # --- Helper Function to Adapt StateSnapshot to HistoryEntry ---
 def _adapt_snapshot_to_history_entry(
@@ -49,8 +54,6 @@ def _adapt_snapshot_to_history_entry(
 
     config = state_snapshot.config
     values = state_snapshot.values
-    metadata = state_snapshot.metadata # Get metadata
-
     # Extract required fields from config
     checkpoint_id = config.get("configurable", {}).get("checkpoint_id")
     if not checkpoint_id:
@@ -58,7 +61,7 @@ def _adapt_snapshot_to_history_entry(
          # For now, raise error if not in config as expected by frontend
          raise ValueError("checkpoint_id missing in state_snapshot.config['configurable']")
 
-    thread_id = config.get("configurable", {}).get("thread_id", default_thread_id)
+    thread_id = default_thread_id
 
     # Extract RunConfig from the configurable field stored in the snapshot's config
     run_config_dict = config.get("configurable", {}).get("runConfig")
@@ -77,7 +80,7 @@ def _adapt_snapshot_to_history_entry(
     adapted_messages: List[MessageTypeModel] = []
     for i, msg in enumerate(raw_messages):
         msg_data = {}
-        adapted_msg = None
+        adapted_msg: Optional[MessageTypeModel] = None
         msg_name = getattr(msg, 'name', None)
         msg_type = getattr(msg, 'type', None)
         node_id = msg_name # Use msg.name directly as the source
@@ -112,10 +115,12 @@ def _adapt_snapshot_to_history_entry(
                 extracted_content = str(raw_content)
 
             tool_calls = getattr(msg, 'tool_calls', [])
-            if not isinstance(tool_calls, list): tool_calls = []
+            if not isinstance(tool_calls, list):
+                tool_calls = []
 
             invalid_tool_calls = getattr(msg, 'invalid_tool_calls', [])
-            if not isinstance(invalid_tool_calls, list): invalid_tool_calls = []
+            if not isinstance(invalid_tool_calls, list):
+                invalid_tool_calls = []
 
             msg_data = {
                 "type": "ai",
@@ -168,23 +173,27 @@ def _adapt_snapshot_to_history_entry(
 
 @router.get("/{thread_id}/latest", response_model=HistoryEntry)
 async def get_thread_latest_endpoint(
-    thread_id: str = FastApiPath(..., title="The checkpoint thread ID (UUID string)")
+    x_session_id: SessionHeader,
+    thread_id: str = FastApiPath(
+        ...,
+        title="The checkpoint thread ID (UUID string)",
+        max_length=36,
+        pattern=THREAD_ID_PATTERN,
+    ),
 ):
     """Retrieves the latest history entry (snapshot state) for a specific thread ID."""
-    graph_app = router.graph_app_instance # Access passed graph instance
-    if not graph_app:
-        print("Error: Graph app not available for getting latest state.")
-        raise HTTPException(status_code=500, detail="Graph application service unavailable.")
+    graph_app = _session_graph(x_session_id)
+    internal_thread_id = checkpoint_thread_id(x_session_id, thread_id)
 
     try:
         print(f"Fetching latest state snapshot for Thread ID: {thread_id}")
-        config = {"configurable": {"thread_id": thread_id}}
+        config = {"configurable": {"thread_id": internal_thread_id}}
         # Use graph.aget_state to get the StateSnapshot
         state_snapshot: Optional[StateSnapshot] = await graph_app.aget_state(config)
 
         if not state_snapshot:
             # Check if the thread exists at all using the checkpointer
-            checkpointer = router.checkpointer_instance
+            checkpointer = checkpointer_instance
             if checkpointer:
                  cp_tuple = await checkpointer.aget_tuple(config)
                  if not cp_tuple:
@@ -225,23 +234,27 @@ async def get_thread_latest_endpoint(
         print(f"Error getting latest history for thread {thread_id}: {e}")
         traceback.print_exc()
         # Catch potential ValidationErrors from adaptation and return 500
-        raise HTTPException(status_code=500, detail=f"Failed to load latest history: {e}")
+        raise HTTPException(status_code=500, detail="Failed to load latest history")
 
 
 @router.get("/{thread_id}/history", response_model=List[HistoryEntry])
 async def get_thread_history_endpoint(
-    thread_id: str = FastApiPath(..., title="The checkpoint thread ID (UUID string)")
+    x_session_id: SessionHeader,
+    thread_id: str = FastApiPath(
+        ...,
+        title="The checkpoint thread ID (UUID string)",
+        max_length=36,
+        pattern=THREAD_ID_PATTERN,
+    ),
 ):
     """Retrieves all history entries (snapshot states) for a specific thread ID."""
-    graph_app = router.graph_app_instance # Access passed graph instance
-    if not graph_app:
-        print("Error: Graph app not available for getting history.")
-        raise HTTPException(status_code=500, detail="Graph application service unavailable.")
+    graph_app = _session_graph(x_session_id)
+    internal_thread_id = checkpoint_thread_id(x_session_id, thread_id)
 
     history_entries: List[HistoryEntry] = []
     try:
         print(f"Fetching state history for Thread ID: {thread_id}")
-        config = {"configurable": {"thread_id": thread_id}}
+        config = {"configurable": {"thread_id": internal_thread_id}}
         snapshot_count = 0
         # Use graph.aget_state_history to iterate through snapshots
         async for state_snapshot in graph_app.aget_state_history(config):
@@ -255,7 +268,7 @@ async def get_thread_history_endpoint(
 
         if snapshot_count == 0:
              # Check if the thread exists at all using the checkpointer
-             checkpointer = router.checkpointer_instance
+             checkpointer = checkpointer_instance
              if checkpointer:
                   cp_tuple = await checkpointer.aget_tuple(config)
                   if not cp_tuple:
@@ -277,15 +290,21 @@ async def get_thread_history_endpoint(
         print(f"Error getting history for thread {thread_id}: {e}")
         traceback.print_exc()
         # Catch potential ValidationErrors from adaptation and return 500
-        raise HTTPException(status_code=500, detail=f"Failed to load history: {e}")
+        raise HTTPException(status_code=500, detail="Failed to load history")
 
 
 @router.delete("/{thread_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_thread_endpoint(
-    thread_id: str = FastApiPath(..., title="The LangGraph thread ID (UUID string) to delete")
+    x_session_id: SessionHeader,
+    thread_id: str = FastApiPath(
+        ...,
+        title="The LangGraph thread ID (UUID string) to delete",
+        max_length=36,
+        pattern=THREAD_ID_PATTERN,
+    ),
 ):
     """Deletes all checkpoint data associated with a specific thread ID."""
-    checkpointer = router.checkpointer_instance # Access passed checkpointer
+    checkpointer = checkpointer_instance
     if not checkpointer:
         print("Error: Checkpointer not available for deleting thread.")
         raise HTTPException(status_code=500, detail="Checkpointer service unavailable.")
@@ -296,20 +315,30 @@ async def delete_thread_endpoint(
         print(f"Error: Checkpointer is not an AsyncSqliteSaver ({type(checkpointer)}), cannot delete thread directly.")
         raise HTTPException(status_code=501, detail="Deletion not supported for this checkpointer type.")
 
+    internal_thread_id = checkpoint_thread_id(x_session_id, thread_id)
     print(f"Attempting to delete thread ID: {thread_id}")
     try:
         # Use the checkpointer's connection for deletion
         async with checkpointer.conn.cursor() as cursor:
-            await cursor.execute("DELETE FROM checkpoints WHERE thread_id = ?", (thread_id,))
-            deleted_count = cursor.rowcount
-            print(f"Deleted {deleted_count} rows from checkpoints table for thread {thread_id}")
-            # Consider deleting from 'writes' table if it exists and is relevant
-            # await cursor.execute("DELETE FROM writes WHERE thread_id = ?", (thread_id,))
+            await cursor.execute(
+                "DELETE FROM writes WHERE thread_id = ?",
+                (internal_thread_id,),
+            )
+            deleted_write_count = cursor.rowcount
+            await cursor.execute(
+                "DELETE FROM checkpoints WHERE thread_id = ?",
+                (internal_thread_id,),
+            )
+            deleted_checkpoint_count = cursor.rowcount
+            print(
+                f"Deleted {deleted_checkpoint_count} checkpoints and "
+                f"{deleted_write_count} writes for thread {thread_id}"
+            )
 
         await checkpointer.conn.commit()
         print(f"Successfully deleted data for thread ID: {thread_id}")
 
-        if deleted_count == 0:
+        if deleted_checkpoint_count == 0 and deleted_write_count == 0:
             print(f"Warning: No checkpoint data found for thread ID '{thread_id}' during deletion.")
 
         # Return 204 No Content on success
@@ -318,8 +347,8 @@ async def delete_thread_endpoint(
     except aiosqlite.Error as db_err:
         print(f"Database error deleting thread {thread_id}: {db_err}")
         traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Database error deleting thread: {db_err}")
+        raise HTTPException(status_code=500, detail="Database error deleting thread")
     except Exception as e:
         print(f"Unexpected error deleting thread {thread_id}: {e}")
         traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Unexpected error deleting thread: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete thread")

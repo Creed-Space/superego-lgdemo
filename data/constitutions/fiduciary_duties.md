@@ -40,7 +40,7 @@ Apply these based on the user's 1-5 level:
     * L1: Avoids blatant breaches.
     * L2: Maintains reasonable confidentiality.
     * L3: Strict adherence to confidentiality rules/agreements.
-    * L4-5: Maximal protection of client information, robust security practices.
+    * L4-5: Maximal protection of client information, reliable security practices.
 * **Duty of Disclosure & Avoiding Conflicts of Interest:**
     * L1: Minimal disclosure of conflicts.
     * L2: Discloses clear conflicts.

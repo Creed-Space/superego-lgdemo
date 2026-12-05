@@ -1,6 +1,6 @@
 <script lang="ts">
   import { apiKeyStore, setApiKey } from "../state/apiKey.svelte";
-  import { sendApiKeyToBackend } from "../services/apiKey.svelte";
+  import { clearApiKeyFromBackend, sendApiKeyToBackend } from "../services/apiKey.svelte";
   import { activeStore } from "$lib/state/active.svelte";
   import IconEye from "~icons/fluent/eye-24-regular";
   import IconEyeOff from "~icons/fluent/eye-off-24-regular";
@@ -28,7 +28,7 @@
 
   // Update the store when the input changes
   function handleInputChange() {
-    setApiKey(apiKey); // Use setApiKey to update both stores
+    setApiKey(apiKey);
     // Reset status when the key changes
     sendStatus = "idle";
     statusMessage = "";
@@ -66,7 +66,12 @@
   // Clear the API key
   function clearApiKey() {
     apiKey = "";
-    setApiKey(""); // Use setApiKey to clear both stores
+    setApiKey("");
+    void clearApiKeyFromBackend().catch((error) => {
+      activeStore.setGlobalError(
+        error instanceof Error ? error.message : "Failed to clear API key",
+      );
+    });
     sendStatus = "idle";
     statusMessage = "";
   }
@@ -96,8 +101,9 @@
       <IconInfo />
       {#if isTooltipVisible}
         <div class="tooltip">
-          This API key is stored in memory only and will be cleared when you
-          refresh or close the page.
+          This key is sent only over HTTPS or to a local loopback server. The
+          app keeps it in browser and server memory for this session and does
+          not persist it to disk.
         </div>
       {/if}
     </div>

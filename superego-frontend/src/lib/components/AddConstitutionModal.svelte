@@ -22,6 +22,7 @@
 <div
   class="modal-overlay"
   onclick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
+  onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") closeModal(); }}
   role="button"
   aria-label="Close modal"
   tabindex="0"

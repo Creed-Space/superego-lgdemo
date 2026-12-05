@@ -4,6 +4,7 @@ import { threadStore } from '$lib/state/threads.svelte';
 import { activeStore } from '$lib/state/active.svelte'; 
 import { sessionStore } from '../state/session.svelte';
 import { getLatestHistory } from './rest.svelte'; 
+import { getOrCreateSessionId, requireSecureApiTransport } from '$lib/utils/crypto';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
@@ -302,14 +303,20 @@ export const streamRun = async (
     const requestBody = {
         input: { type: 'human', content: userInput },
         configurable: checkpointConfigurable,
-        session_id: currentActiveSessionId,
     };
+    const endpoint = `${BASE_URL}/runs/stream`;
+    requireSecureApiTransport(endpoint);
+    const authSessionId = getOrCreateSessionId();
 
     logExecution(`Stream run for session ${currentActiveSessionId} (Thread: ${threadIdToSend ?? 'NEW'})`, async () => {
         try {
-            await fetchEventSource(`${BASE_URL}/runs/stream`, {
+            await fetchEventSource(endpoint, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'text/event-stream',
+                    'X-Session-ID': authSessionId,
+                },
                 body: JSON.stringify(requestBody),
                 signal: controller.signal,
                 openWhenHidden: true,

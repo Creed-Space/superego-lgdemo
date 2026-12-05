@@ -140,13 +140,13 @@
             overflow-y: auto;
 
         /* Style headings within the rendered markdown */
-        .content-area h1 {
+        :global(h1) {
             font-size: 1.4em; /* Or adjust as needed */
             line-height: 1.2;
             margin-top: 0.8em;
             margin-bottom: 0.4em;
         }
-        .content-area h2 {
+        :global(h2) {
             font-size: 1.2em; /* Or adjust as needed */
             line-height: 1.2;
             margin-top: 0.6em;

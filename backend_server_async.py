@@ -4,7 +4,7 @@
 import os
 import traceback
 from contextlib import asynccontextmanager
-from typing import Any, Optional  # Keep Any for graph_app type hint
+from typing import Optional
 
 # Third-party imports
 from fastapi import FastAPI
@@ -24,15 +24,7 @@ from langgraph.checkpoint.sqlite.aio import (
 
 # Project-specific imports
 try:
-    from config import CONFIG  # Keep temporarily
-
-    # Import only get_constitution_content if get_available_constitutions is only used in the router
-    from constitution_utils import (  # Keep temporarily
-        get_constitution_content,
-        get_constitution_hierarchy,
-    )
     from superego_core_async import (
-        create_models,  # Keep for lifespan
         create_workflow,
     )
 except ImportError as e:
@@ -51,56 +43,41 @@ from api_routers import runs as runs_router
 from api_routers import threads as threads_router
 
 # --- Globals ---
-graph_app: Any = None
-checkpointer: Optional[BaseCheckpointSaver] = None  # Use BaseCheckpointSaver hint
-inner_agent_app: Any = None
+checkpointer: Optional[BaseCheckpointSaver] = None
+
+
+def get_allowed_cors_origins() -> list[str]:
+    """Return the explicitly configured browser origins allowed to call the API."""
+    configured = os.getenv(
+        "SUPEREGO_CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+    origins = [origin.strip() for origin in configured.split(",") if origin.strip()]
+    if not origins or "*" in origins:
+        raise RuntimeError(
+            "SUPEREGO_CORS_ORIGINS must contain explicit origins and cannot use '*'"
+        )
+    return origins
 
 
 # --- Lifespan Management ---
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Handles application startup and shutdown logic."""
-    global graph_app, checkpointer, inner_agent_app
+    global checkpointer
     print("Backend server starting up...")
     try:
-        # The API key will be provided by the frontend
-        print("Waiting for API key to be provided by the frontend...")
-
-        # Continue with normal initialization
-        superego_model, inner_model = create_models()
-        graph_app, checkpointer, inner_agent_app = await create_workflow(
-            superego_model=superego_model, inner_model=inner_model
+        _, checkpointer, _ = await create_workflow(
+            superego_model=None,
+            inner_model=None,
         )
         if not checkpointer:
-            print("Warning: Checkpointer was not initialized during startup.")
-        if not graph_app:
-            print("Warning: Main graph app was not initialized.")
-        if not inner_agent_app:
-            print("Warning: Inner agent app was not initialized.")
-
-        # print("Models, graph, and databases initialized successfully.")
-
-        # Pass instances to routers after they are created
-        # This ensures routers have access to the necessary components
-        if graph_app:
-            runs_router.router.graph_app_instance = graph_app
-            api_key_router.router.graph_app_instance = graph_app
-            print("Passed graph_app instance to runs_router and api_key_router.")
+            raise RuntimeError("Checkpointer was not initialized during startup")
         if checkpointer:
-            runs_router.router.checkpointer_instance = checkpointer
-            threads_router.router.checkpointer_instance = checkpointer
-            api_key_router.router.checkpointer_instance = checkpointer
-            print(
-                "Passed checkpointer instance to runs_router, threads_router, and api_key_router."
-            )
-        # Pass graph_app instance to threads_router as well
-        if graph_app:
-            threads_router.router.graph_app_instance = graph_app
-            print("Passed graph_app instance to threads_router.")
-        # Pass inner_agent_app instance to api_key_router
-        if inner_agent_app:
-            api_key_router.router.inner_agent_app_instance = inner_agent_app
-            print("Passed inner_agent_app instance to api_key_router.")
+            runs_router.checkpointer_instance = checkpointer
+            threads_router.checkpointer_instance = checkpointer
+            api_key_router.checkpointer_instance = checkpointer
+            print("Shared checkpointer initialized for isolated session workflows.")
 
     except Exception as e:
         print(f"FATAL: Error during startup: {e}")
@@ -137,10 +114,10 @@ def healthcheck():
 # --- CORS ---
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=get_allowed_cors_origins(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Session-ID"],
 )
 
 

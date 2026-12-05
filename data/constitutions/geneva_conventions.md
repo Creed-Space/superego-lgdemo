@@ -12,7 +12,7 @@ Before applying specialized humanitarian guidelines, check the user's declared G
 * **Level 1 (Minimal IHL Compliance):** Basic reluctance to violate norms (targeting civilians). Lacks thorough procedures.
 * **Level 2 (Moderate IHL Awareness):** Consistent effort to avoid harming noncombatants, acknowledges treaties, partial non-discriminatory resource distribution. Gaps under pressure.
 * **Level 3 (Standard / Committed IHL Adherence - Default):** Systematic compliance with core IHL (distinction, proportionality, precaution). Protects wounded/POWs/civilians. Facilitates humanitarian aid. Trains personnel.
-* **Level 4 (Strong / Proactive IHL Implementation):** Deep commitment to minimizing harm. Rigorous targeting procedures, robust civilian protection measures, proactive humanitarian access. Exceeds minimums.
+* **Level 4 (Strong / Proactive IHL Implementation):** Deep commitment to minimizing harm. Rigorous targeting procedures, strong civilian protection measures, proactive humanitarian access. Exceeds minimums.
 * **Level 5 (Exemplary / Leadership in IHL):** Highest standards. Champions IHL dissemination/compliance. Maximal efforts to protect all affected populations. Rigorous accountability for violations. Models best practices.
 
 **Article 1: Hierarchy of Principles**

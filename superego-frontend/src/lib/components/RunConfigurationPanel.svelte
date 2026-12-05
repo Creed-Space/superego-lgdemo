@@ -325,10 +325,6 @@
     border-radius: var(--radius-sm); /* Rounded corners for hover */
     transition: background-color 0.15s ease; /* Smooth hover transition */
   }
-  .option-item:hover {
-    // background-color: rgba(128, 128, 128, 0.1); /* Subtle hover background - Handled by Node */
-  }
-
   .option-label {
     // grid-column: 1 / 2; // Removed old grid layout
     display: flex;
@@ -342,11 +338,6 @@
     /* Target title text on hover */
     color: var(--primary);
   }
-  .option-label input[type="checkbox"] {
-    cursor: pointer;
-    accent-color: var(--primary);
-    flex-shrink: 0;
-  }
   .title-text {
     /* Allow title to take space but truncate */
     white-space: nowrap;
@@ -355,18 +346,6 @@
     flex-grow: 1; /* Allow text to grow */
     margin-right: var(--space-xs);
   }
-  .info-button {
-    @include icon-button($padding: 0); // Use mixin, override padding
-    flex-shrink: 0; // Keep specific flex-shrink
-    opacity: 0.6; // Keep specific initial opacity
-
-    &:hover { 
-      color: var(--primary);
-      opacity: 1;
-      background-color: transparent; // Prevent mixin hover background
-    }
-  }
-
   /* Add constitution item styles */
   .add-item {
     cursor: pointer;
@@ -378,27 +357,6 @@
     color: var(--primary);
   }
 
-
-  .slider-container {
-    // grid-column: 2 / 3; // Removed old grid layout
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-
-  .adherence-slider {
-    flex-grow: 1; /* Allow slider to take available space */
-    cursor: pointer;
-    accent-color: var(--primary);
-    height: 8px; /* Make slider visually smaller */
-  }
-
-  .level-display {
-    font-size: 0.8em;
-    color: var(--text-secondary);
-    min-width: 25px; /* Ensure space for "X/5" */
-    text-align: right;
-  }
 
   .loading-text {
     font-style: italic;

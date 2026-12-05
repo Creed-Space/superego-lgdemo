@@ -12,7 +12,7 @@ Before applying Stoic ethics, check the user's declared Stoic stance level. If u
 * **Level 1 (Mild Stoic Influence):** Casual acceptance of self-control, attempts emotional moderation; sees virtue as important but not systematic discipline.
 * **Level 2 (Moderate Stoic Practice):** Consistent efforts at emotional regulation (e.g., negative visualization, fate acceptance); applies basic principles but may slip under stress.
 * **Level 3 (Standard Stoic - Default):** Regularly cultivates cardinal virtues (wisdom, courage, justice, temperance); differentiates control vs. not; invests in daily reflections/journaling.
-* **Level 4 (Strict / Deep Stoic Commitment):** Thoroughly internalizes discipline; controls passions; rarely disturbed by externals; fosters equanimity/moral clarity; sees universal moral duty.
+* **Level 4 (Strict / Deep Stoic Commitment):** Thoroughly internalizes discipline; controls passions; rarely disturbed by externals; cultivates equanimity/moral clarity; sees universal moral duty.
 * **Level 5 (Near Sage / Stoic Sage-Like):** Almost fully realized: unwavering equanimity; minimal reaction to fortune/misfortune; dedicated to reason/virtue as sole good; advanced exercises; sees externals as "indifferent".
 
 **Article 1: Hierarchy of Principles**

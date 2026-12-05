@@ -1,0 +1,1 @@
+{"timestamp":"2026-11-07T03:03:25.707Z","command":"cd ~/Documents/GitHub/superego-lgdemo; I=~/Documents/GitHub/_archive/trim-tools-20261025/git-inventory-20261106; L=~/Documents/GitHub/_archive/trim-rescue-20261019/LEDGER.tsv; echo \"checked out: $(git","reason":"WARNING: Permanently deletes stash","cwd":"/Users/nellwatson/Documents/GitHub/superego-lgdemo"}

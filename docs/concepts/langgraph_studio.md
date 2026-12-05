@@ -90,7 +90,7 @@ In this case, the routing function returns either True or False, which map to `n
 
 #### Solution 2: Update the typing of the router (Python only)
 
-Instead of passing a path map, you can also be explicit about the typing of your routing function by specifying the nodes it can map to using the `Literal` python definition. Here is an example of how to define a routing function in that way:
+Instead of passing a path map, you can also be explicit about the typing of your routing function by specifying the nodes it can map to using the `Literal` python definition. The following example shows how to define a routing function in that way:
 
 ```python
 def routing_function(state: GraphState) -> Literal["node_b","node_c"]:

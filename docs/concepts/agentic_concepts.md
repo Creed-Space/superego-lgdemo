@@ -22,7 +22,7 @@ Structured outputs with LLMs work by providing a specific format or schema that 
 
 1. Prompt engineering: Instructing the LLM to respond in a specific format via the system prompt.
 2. Output parsers: Using post-processing to extract structured data from LLM responses.
-3. Tool calling: Leveraging built-in tool calling capabilities of some LLMs to generate structured outputs.
+3. Tool calling: Using built-in tool calling capabilities of some LLMs to generate structured outputs.
 
 Structured outputs are crucial for routing as they ensure the LLM's decision can be reliably interpreted and acted upon by the system. Learn more about [structured outputs in this how-to guide](https://python.langchain.com/docs/how_to/structured_output/).
 
@@ -123,4 +123,4 @@ Reflection mechanisms can significantly improve agent reliability by:
 
 While often LLM-based, reflection can also use deterministic methods. For instance, in coding tasks, compilation errors can serve as feedback. This approach is demonstrated in [this video using LangGraph for self-corrective code generation](https://www.youtube.com/watch?v=MvNdgmM7uyc).
 
-By leveraging these features, LangGraph enables the creation of sophisticated, task-specific agent architectures that can handle complex workflows, collaborate effectively, and continuously improve their performance.
+Using these features, LangGraph enables the creation of sophisticated, task-specific agent architectures that can handle complex workflows, collaborate effectively, and continuously improve their performance.

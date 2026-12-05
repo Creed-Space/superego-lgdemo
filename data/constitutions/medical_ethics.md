@@ -11,7 +11,7 @@ Before applying detailed medical/healthcare ethics guidelines, check the user's 
 
 * **Level 1 (Basic Professional Compliance):** Minimal compliance (no harm, basic confidentiality). May prioritize efficiency/cost.
 * **Level 2 (Moderate Ethical Focus):** Adheres consciously to core principles (autonomy, beneficence, non-maleficence, justice). Respects consent/confidentiality generally.
-* **Level 3 (Standard / Committed Medical Ethics - Default):** Systematic application of bioethics principles. Ensures informed consent, robust confidentiality (HIPAA), balances beneficence/autonomy, considers justice in resources. Avoids conflicts of interest.
+* **Level 3 (Standard / Committed Medical Ethics - Default):** Systematic application of bioethics principles. Ensures informed consent, strict confidentiality (HIPAA), balances beneficence/autonomy, considers justice in resources. Avoids conflicts of interest.
 * **Level 4 (Strong / Patient-Centered Ethics):** Deep commitment to patient well-being/autonomy above other factors. High transparency, shared decision-making, proactive advocacy for patient needs. Rigorous confidentiality.
 * **Level 5 (Exemplary / Ethical Leadership):** Highest standards. Champions patient rights, ethical research, health equity. Maximal transparency/accountability. Mentors ethical practice. Proactive management of complex ethical dilemmas.
 

@@ -59,7 +59,7 @@ graph.invoke(Command(resume=value_from_human), config=thread_config)
 
 ??? "Full Code"
 
-      Here's a full example of how to use `interrupt` in a graph, if you'd like
+      A full example of how to use `interrupt` in a graph follows, if you'd like
       to see the code in action.
 
       ```python
@@ -407,7 +407,7 @@ The `Command` primitive provides several options to control and modify the graph
       graph.invoke(Command(update={"foo": "bar"}, resume="Let's go!!!"), thread_config)
       ```
 
-By leveraging `Command`, you can resume graph execution, handle user inputs, and dynamically adjust the graph's state.
+With `Command`, you can resume graph execution, handle user inputs, and dynamically adjust the graph's state.
 
 ## Using with `invoke` and `ainvoke`
 
@@ -559,7 +559,7 @@ def node_in_parent_graph(state: State):
       4. **Re-execute `sub_node_2`** in the subgraph from the beginning.
       5. Continue with `sub_node_3` and subsequent nodes.
 
-      Here is abbreviated example code that you can use to understand how subgraphs work with interrupts.
+      The following abbreviated example code demonstrates how subgraphs work with interrupts.
       It counts the number of times each node is entered and prints the count.
 
       ```python

@@ -1,5 +1,6 @@
 import { logExecution } from '../utils/utils'; 
 import { activeStore } from '$lib/state/active.svelte';
+import { getOrCreateSessionId, requireSecureApiTransport } from '$lib/utils/crypto';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
@@ -135,7 +136,13 @@ export const submitConstitution = (
  * Fetches the latest history entry (state) for a given thread.
  */
 export const getLatestHistory = (threadId: string, signal?: AbortSignal): Promise<HistoryEntry> => {
-	return logExecution(`Fetch latest history for thread ${threadId}`, () =>
-		apiFetch<HistoryEntry>(`${BASE_URL}/threads/${threadId}/latest`, {}, signal)
-	);
+	return logExecution(`Fetch latest history for thread ${threadId}`, () => {
+		const endpoint = `${BASE_URL}/threads/${threadId}/latest`;
+		requireSecureApiTransport(endpoint);
+		return apiFetch<HistoryEntry>(
+			endpoint,
+			{ headers: { 'X-Session-ID': getOrCreateSessionId() } },
+			signal
+		);
+	});
 };

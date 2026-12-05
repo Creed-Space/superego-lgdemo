@@ -32,7 +32,7 @@
 
 	<!-- === Folder Node === -->
 	{#if node.type === 'folder'}
-		<div class="node-content folder" onclick={() => onToggleExpand(node)} title="Toggle folder">
+		<button type="button" class="node-content folder" onclick={() => onToggleExpand(node)} title="Toggle folder">
 			<!-- Removed onclick from chevron span, parent div handles it -->
 			<span class="chevron" style="cursor: pointer;">
 				{#if isExpanded}
@@ -41,10 +41,10 @@
 				  <IconChevronRight />
 				{/if}
 			</span>
-			<IconFolderRegular class="icon" />
+			<span class="icon"><IconFolderRegular /></span>
 			<!-- Removed selection count display -->
 			<span class="title bold">{node.title}</span>
-		</div>
+		</button>
 		{#if isExpanded}
     {#each node.children as childNode (childNode.uiPath)}
       {@const childIsSelected = childNode.type === 'file' && activeConfigModules.some((m: ConfiguredConstitutionModule) => {
@@ -73,21 +73,22 @@
 
 	<!-- === File Node === -->
 	{:else if node.type === 'file'}
-		<div class="node-content file" onclick={() => onToggleSelect(node.uiPath, !isSelectedProp, node.metadata)} title="Toggle selection">
+		<div class="node-content file">
 			<input
 				type="checkbox"
 				checked={isSelectedProp}
 				onchange={(e) => onToggleSelect(node.uiPath, e.currentTarget.checked, node.metadata)}
 				class="checkbox"
+				aria-label={`Toggle ${node.metadata.title}`}
 			/>
 			<!-- Remove onclick from file-info, handle clicks on specific elements -->
 			<div class="file-info">
 				<!-- Wrap icon and title for separate click/hover -->
 				<!-- Removed stopPropagation modifier -->
-				<span class="file-details-clickable" onclick={(event) => { event.stopPropagation(); onShowDetail(node.metadata); }} title="View constitution details">
-					<IconDocumentRegular class="icon file-icon" /> <!-- Added file-icon class -->
+				<button type="button" class="file-details-clickable" onclick={() => onShowDetail(node.metadata)} title="View constitution details">
+					<span class="icon file-icon"><IconDocumentRegular /></span>
 					<span class="title">{node.metadata.title}</span>
-				</span>
+				</button>
 			</div>
 			{#if isSelectedProp && module}
 				<!-- Wrapper for slider and level display -->
@@ -100,7 +101,6 @@
 						oninput={(e) => onSliderInput(node.uiPath, parseInt(e.currentTarget.value))}
 						class="slider"
 						title={`Adherence Level: ${module.adherence_level ?? 3}`}
-						onclick={(e) => e.stopPropagation()}
 					/>
 					<span class="level-display">
 						{module.adherence_level ?? 3}<span class="dimmed">/5</span>
@@ -113,10 +113,6 @@
 
 <!-- === Styles === -->
 <style lang="scss">
-	.node-container {
-		/* Removed margin-bottom, will apply to specific node types */
-	}
-
 	.node-content {
 		display: flex;
 		align-items: center;
@@ -125,6 +121,12 @@
 		border-radius: 3px; // Rounded corners for hover bg
 		transition: background-color 0.15s ease; // Smooth hover transition
 		cursor: pointer; // Indicate clickability
+		width: 100%;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		color: inherit;
+		text-align: left;
 	}
 
 	.node-content:hover {
@@ -140,6 +142,7 @@
 		margin-bottom: 0.05rem; /* Further reduce spacing for files */
 		padding-top: 0rem; /* Remove top padding for files */
 		padding-bottom: 0rem; /* Remove bottom padding for files */
+		cursor: default;
 	}
 
 	.icon {
@@ -179,13 +182,6 @@
 		font-weight: 600;
 	}
 
-	.selection-count {
-		font-size: 0.8em;
-		color: var(--vscode-descriptionForeground);
-		margin-right: 0.2rem;
-		flex-shrink: 0;
-	}
-
 	.checkbox {
 		margin-right: 0.2rem;
 		flex-shrink: 0;
@@ -215,6 +211,10 @@
 		padding: 0.1rem 0.2rem; /* Match padding */
 		border-radius: 3px; /* Match radius */
 		transition: background-color 0.15s ease;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		color: inherit;
 	}
 
 	.file-details-clickable:hover {

@@ -17,7 +17,7 @@ To develop a multi-agent system powered by LangGraph that incorporates a "supere
 
 *   Develop a Svelte-based web frontend to interact with the LangGraph backend via a REST API.
 *   Leverage the backend's checkpointing system as the source of truth for conversation history and run configurations.
-*   Implement a robust frontend state management system (`refactor_plan.md`) centered around backend `threadId`s and checkpoints.
+*   Implement a reliable frontend state management system (`refactor_plan.md`) centered around backend `threadId`s and checkpoints.
 *   Enable advanced features like side-by-side comparison of agent runs with different configurations (e.g., different constitutions).
 *   Manage UI sessions (tabs) locally, mapping them to backend conversation threads.
 

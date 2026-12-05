@@ -1,42 +1,13 @@
-/**
- * Utility functions for encrypting API keys
- * Uses CryptoJS AES encryption with a fixed key
- */
+const SESSION_ID_PATTERN = /^[a-f0-9]{64}$/;
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-// Import the necessary crypto libraries
-import CryptoJS from 'crypto-js';
+/** Prevent the bearer session token from traversing plaintext networks. */
+export function requireSecureApiTransport(url: string): void {
+  const parsedUrl = new URL(url, globalThis.location?.origin ?? 'http://localhost');
+  const isLoopback = LOOPBACK_HOSTS.has(parsedUrl.hostname);
 
-// Fixed encryption key - must match the backend
-const SECRET_KEY = import.meta.env.VITE_ENCRYPTION_SECRET;
-
-/**
- * Encrypts an API key using CryptoJS AES encryption
- * @param apiKey The API key to encrypt
- * @returns The encrypted API key as a Base64 string
- */
-export function encryptApiKey(apiKey: string): string {
-  console.log('[crypto.ts] Encrypting API key, length:', apiKey ? apiKey.length : 0);
-  if (!apiKey) {
-    console.log('[crypto.ts] Empty API key, returning empty string');
-    return '';
-  }
-  
-  try {
-    // Use CryptoJS AES encryption with the secret key
-    // This will include the IV and salt in the output format
-    // The backend expects this format
-    const encrypted = CryptoJS.AES.encrypt(apiKey, SECRET_KEY);
-    
-    // Convert to string (this is the format the backend expects)
-    const encryptedString = encrypted.toString();
-    
-    console.log('[crypto.ts] Encryption successful, result length:', encryptedString.length);
-    console.log('[crypto.ts] Encrypted format:', encryptedString.substring(0, 20) + '...');
-    
-    return encryptedString;
-  } catch (error) {
-    console.error('[crypto.ts] Error encrypting API key:', error);
-    return '';
+  if (parsedUrl.protocol !== 'https:' && !(parsedUrl.protocol === 'http:' && isLoopback)) {
+    throw new Error('Authenticated API requests require HTTPS or a loopback address.');
   }
 }
 
@@ -45,9 +16,9 @@ export function encryptApiKey(apiKey: string): string {
  * @returns A random session ID
  */
 export function generateSessionId(): string {
-  // Generate a random string of 16 characters
-  const randomBytes = CryptoJS.lib.WordArray.random(8);
-  return randomBytes.toString(CryptoJS.enc.Hex);
+  const randomBytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(randomBytes);
+  return Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /**
@@ -58,12 +29,9 @@ export function getOrCreateSessionId(): string {
   const storageKey = 'superego-session-id';
   let sessionId = localStorage.getItem(storageKey);
   
-  if (!sessionId) {
+  if (!sessionId || !SESSION_ID_PATTERN.test(sessionId)) {
     sessionId = generateSessionId();
     localStorage.setItem(storageKey, sessionId);
-    console.log('[crypto.ts] Created new session ID:', sessionId);
-  } else {
-    console.log('[crypto.ts] Using existing session ID:', sessionId);
   }
   
   return sessionId;

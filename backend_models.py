@@ -1,10 +1,31 @@
 # backend_models.py
+import hashlib
+import re
+import uuid
 from typing import Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
 # --- Pydantic Models ---
 # Aligned with frontend expectations (src/global.d.ts) and refactor_plan.md
+
+SESSION_ID_PATTERN = r"^[a-f0-9]{64}$"
+THREAD_ID_PATTERN = (
+    r"^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+)
+
+
+def checkpoint_thread_id(session_id: str, thread_id: str) -> str:
+    """Namespace an external UUID so checkpoints cannot cross sessions."""
+    if re.fullmatch(SESSION_ID_PATTERN, session_id) is None:
+        raise ValueError("Invalid session identifier")
+    if re.fullmatch(THREAD_ID_PATTERN, thread_id) is None:
+        raise ValueError("Invalid thread identifier")
+    parsed_thread_id = str(uuid.UUID(thread_id))
+    if parsed_thread_id != thread_id:
+        raise ValueError("Thread identifier must use canonical UUID form")
+    session_namespace = hashlib.sha256(session_id.encode("ascii")).hexdigest()
+    return f"{session_namespace}:{parsed_thread_id}"
 
 # --- Constitution Representation ---
 
@@ -24,19 +45,22 @@ class RunConfig(BaseModel):
 
 
 class CheckpointConfigurable(BaseModel):
-    thread_id: Optional[str] = None  # String UUID or null
+    thread_id: Optional[str] = Field(
+        default=None,
+        max_length=36,
+        pattern=THREAD_ID_PATTERN,
+    )
     runConfig: RunConfig
 
 
 class StreamRunInput(BaseModel):
     type: Literal["human"]  # Assuming only human input for now
-    content: str
+    content: str = Field(min_length=1, max_length=50000)
 
 
 class StreamRunRequest(BaseModel):
     input: StreamRunInput
     configurable: CheckpointConfigurable  # Use the required structure
-    session_id: str
 
 
 # --- API Response Payloads ---

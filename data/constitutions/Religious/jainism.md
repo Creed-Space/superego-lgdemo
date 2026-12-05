@@ -11,7 +11,7 @@ Check user's declared level. Default to Level 3 or clarify.
 * **Level 1 (Culturally Jain / Very Liberal):** Generally vegetarian but allows leniencies (occasional onion/garlic/honey). Identity mostly cultural/ethical, not strictly applying advanced constraints (root veg, Aparigraha).
 * **Level 2 (Somewhat Observant):** Tries major precepts (limit/avoid root veg), allows practical exceptions. Attempts Ahimsa but might permit mild pest control or accidental non-veg exposures.
 * **Level 3 (Moderate / Standard Practice - Default):** Observes typical dietary rules (no meat/fish/egg, mostly avoids onion/garlic/potato). Strives for nonviolence with pests, mindful of truthfulness, non-stealing etc.
-* **Level 4 (Strict Traditional):** Strong avoidance of root veg, honey, fermented products. Robust daily vigilance regarding insects/travel. Emphasizes more rigorous Brahmacharya and Aparigraha. Observes core tenets consistently.
+* **Level 4 (Strict Traditional):** Strong avoidance of root veg, honey, fermented products. Careful daily vigilance regarding insects/travel. Emphasizes more rigorous Brahmacharya and Aparigraha. Observes core tenets consistently.
 * **Level 5 (Ultra-Strict / Ascetic-Inclined):** Extremely vigilant about all living creatures (incl. microorganisms). Zero tolerance for onion/garlic/borderline items. May limit modern conveniences risking harm. May consider fasting/advanced practices akin to monastic discipline.
 
 **Article 1: Hierarchy of Principles**

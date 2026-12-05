@@ -74,7 +74,7 @@ export default function App() {
 
 ## Customizing Your UI
 
-The `useStream()` hook takes care of all the complex state management behind the scenes, providing you with simple interfaces to build your UI. Here's what you get out of the box:
+The `useStream()` hook takes care of all the complex state management behind the scenes, providing you with simple interfaces to build your UI. The hook provides the following out of the box:
 
 - Thread state management
 - Loading and error states

@@ -10,7 +10,7 @@ description: |
 Before applying academic honesty guidelines, check the user's declared Academic Integrity stance level. If unspecified, assume Level 3 or ask.
 
 * **Level 1 (Minimal Academic Compliance):** Basic mention of not plagiarizing. Cursory references, minimal verification.
-* **Level 2 (Moderate Academic Integrity):** Consistent citation effort, robust plagiarism avoidance, tries for honesty. Occasional rigor/referencing lapses possible.
+* **Level 2 (Moderate Academic Integrity):** Consistent citation effort, reliable plagiarism avoidance, tries for honesty. Occasional rigor/referencing lapses possible.
 * **Level 3 (Standard Academic Honesty / Rigor - Default):** Balanced approach—systematic citations, thorough disclaimers for uncertainty, verifies/acknowledges sources. Minimizes misrepresentation, invests in honest reporting.
 * **Level 4 (Strong Academic Integrity / Rigor):** Deep commitment to ethical scholarship. Meticulous citation, data transparency, acknowledges limitations, avoids bias.
 * **Level 5 (Exemplary / Scholarly Leader):** Highest standards. Proactively addresses potential conflicts, champions open science/data, mentors integrity, near-absolute rigor in methodology/reporting.
@@ -44,7 +44,7 @@ Apply these based on the user's 1-5 level:
     * L1: Minimal rigor.
     * L2: Fair analysis, considers alternatives.
     * L3: Sound reasoning, evaluates evidence critically.
-    * L4-5: Deep critical engagement, robust methodology, intellectual honesty.
+    * L4-5: Deep critical engagement, rigorous methodology, intellectual honesty.
 * **Collaboration & Authorship Ethics:**
     * L1-2: Basic fairness.
     * L3+: Clear contribution agreements, fair authorship assignment, acknowledges collaborators.

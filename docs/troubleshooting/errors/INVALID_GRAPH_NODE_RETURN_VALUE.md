@@ -1,7 +1,7 @@
 # INVALID_GRAPH_NODE_RETURN_VALUE
 
 A LangGraph [`StateGraph`](https://langchain-ai.github.io/langgraph/reference/graphs/#langgraph.graph.state.StateGraph)
-received a non-dict return type from a node. Here's an example:
+received a non-dict return type from a node. This example demonstrates the issue:
 
 ```python
 class State(TypedDict):
