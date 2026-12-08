@@ -345,6 +345,6 @@
     border-radius: var(--radius-sm);
     background-color: var(--error-bg);
     color: var(--error);
-    border-left: 3px solid var(--error);
+    border: 1px solid var(--error-border);
   }
 </style>

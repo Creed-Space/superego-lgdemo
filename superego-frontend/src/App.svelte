@@ -99,12 +99,9 @@ $effect(() => {
     }
 
     .logo-text {
-        background: linear-gradient(135deg, var(--primary-light), var(--secondary));
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
+        color: var(--text-primary);
         font-size: 1em; /* Reduced from 1.4em */
-        font-weight: bold;
+        font-weight: 700;
     }
 
     .subtitle {
