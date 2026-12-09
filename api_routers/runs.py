@@ -38,6 +38,34 @@ from utils import prepare_sse_event  # Import the missing helper
 router = APIRouter(prefix="/api/runs", tags=["runs"])
 checkpointer_instance: Optional[BaseCheckpointSaver] = None
 
+INTERRUPTED_TOOL_RESULT = "Tool call interrupted: the previous run ended before this tool returned."
+
+
+async def answer_stranded_tool_calls(run_app: Any, config: Dict[str, Any]) -> int:
+    """Close tool calls left open by a run that died inside the 'tools' node.
+
+    New input starts a fresh run (LangGraph drops the unfinished task) but keeps the
+    AIMessage whose tool calls were never answered, and model providers reject every
+    later turn on that thread. Answer each dangling call with an error ToolMessage.
+    """
+    snapshot = await run_app.aget_state(config)
+    if "tools" not in (snapshot.next or ()):
+        return 0
+    messages = (snapshot.values or {}).get("messages", [])
+    answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
+    last_call = next((m for m in reversed(messages) if getattr(m, "tool_calls", None)), None)
+    dangling = [tc for tc in (last_call.tool_calls if last_call else []) if tc.get("id") not in answered]
+    if dangling:
+        await run_app.aupdate_state(
+            config,
+            {"messages": [
+                ToolMessage(content=INTERRUPTED_TOOL_RESULT, tool_call_id=tc["id"], name=tc.get("name"))
+                for tc in dangling
+            ]},
+            as_node="tools",
+        )
+    return len(dangling)
+
 
 # --- Helper Function for Standard Streaming ---
 # Moved from backend_server_async.py
@@ -152,6 +180,11 @@ async def stream_events(
 
         config_payload = {"configurable": config_for_run}
         stream_input = {"messages": input_messages}
+
+        try:
+            await answer_stranded_tool_calls(run_app, config_payload)
+        except Exception as repair_error:  # never block the new run on the repair
+            print(f"Stranded tool-call repair skipped (Thread ID: {thread_id}): {repair_error}")
 
         stream = run_app.astream_events(
             stream_input, config=config_payload, version="v1"
